@@ -1,6 +1,6 @@
 ## Project Overview
 
-`atelio-integration-api` is a portfolio project: the public integration API of Atelio, a fictional Lean shop-floor platform. Start with `README.md` for the problem and the metrics, then `docs/design-brief.md` for the decisions, the milestone's scope, the plan and the cut rule. When an issue is ambiguous or time runs short, decide from the brief.
+`atelio-integration-api` is a portfolio project: the public integration API of Atelio, a fictional Lean shop-floor platform. Start with `README.md` for the problem and the metrics, then the milestone's spec, issue #14 (`gh issue view 14`), for its scope, the plan and the cut rule. `GLOSSARY.md` settles the words and `docs/adr/` the decisions already recorded. When an issue is ambiguous or time runs short, decide from the spec.
 
 The repo holds three projects, each with its runtime's native tooling (ADR 0001):
 

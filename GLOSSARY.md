@@ -1,0 +1,127 @@
+# Atelio
+
+The language of Atelio, a fictional Lean shop-floor platform, and of the integration API that exposes its tickets to customers' systems. The French shop-floor term stands beside each term that has one.
+
+## Site hierarchy
+
+**Organisation** (fr. _organisation_):
+The customer company, whose data is isolated from every other customer's. It is the root of its site hierarchy.
+_Avoid_: Tenant, account, company, group
+
+**Division** (fr. _division_):
+An optional grouping of sites inside an organisation, such as a business unit or a region. A site without a division sits directly under its organisation.
+_Avoid_: Region, business unit, branch
+
+**Site** (fr. _site_, _usine_):
+One physical plant.
+_Avoid_: Plant, factory, location
+
+**Zone** (fr. _zone_, _atelier_):
+A workshop or area within a site.
+_Avoid_: Workshop, area, department
+
+**Line** (fr. _ligne_):
+A production line within a zone, the lowest level of the hierarchy.
+_Avoid_: Machine, cell, workstation
+
+**Node** (fr. _nœud_):
+Any one place in the site hierarchy: an organisation, division, site, zone or line.
+_Avoid_: Level (the kind of node, not the node itself), unit
+
+**Branch** (fr. _branche_):
+A node and everything beneath it.
+_Avoid_: Subtree, perimeter
+
+## Shop floor
+
+**Deviation** (fr. _écart_):
+A gap between the expected standard and what is observed on the shop floor. It is a fact, whether or not anyone records it.
+_Avoid_: Issue, problem, anomaly, incident
+
+**Ticket** (fr. _ticket_):
+The record that follows one deviation from its report to its closure, attached to the lowest node the deviation concerns. Deleting a ticket does not undo the deviation.
+_Avoid_: Deviation (for the record), issue, case, task
+
+**Gemba walk** (fr. _tour de terrain_):
+A routine visit to the shop floor to observe the work where it happens; one of the occasions on which deviations are reported.
+_Avoid_: Audit, inspection, field tour
+
+**SQCDP** (fr. _SQCDP_):
+The five categories a shop-floor team reviews its performance by: Safety, Quality, Cost, Delivery, People.
+_Avoid_: KPI board, QCD
+
+## Life of a ticket
+
+**Reported** (fr. _signalé_):
+The state of a ticket whose deviation is recorded but has no owner yet.
+_Avoid_: Open, new
+
+**Taken on** (fr. _pris en charge_):
+The state of a ticket someone has accepted responsibility for, and whose action plan is being built or carried out.
+_Avoid_: Assigned, in progress, acknowledged
+
+**Resolved** (fr. _résolu_):
+The state of a ticket whose owner considers the deviation treated, while its effectiveness is still unverified.
+_Avoid_: Done, fixed, closed
+
+**Closed** (fr. _clôturé_):
+The state of a ticket whose effectiveness verification was positive.
+_Avoid_: Resolved, archived, deleted
+
+**Action plan** (fr. _plan d'action_):
+The set of actions chosen to treat one ticket's deviation.
+_Avoid_: Task list, to-do list, project
+
+**Action** (fr. _action_):
+One piece of work in an action plan, with an owner and a due date, either done or not.
+_Avoid_: Task, to-do, step
+
+**Effectiveness verification** (fr. _vérification d'efficacité_):
+The check, made after resolution, that the deviation has not come back. Its outcome is either verified, which closes the ticket, or refuted, which returns it to taken on.
+_Avoid_: Validation, approval, review
+
+## Integration
+
+**Integration client** (fr. _client d'intégration_):
+A customer's system that calls the API, such as the job feeding its BI. It is software, never a person.
+_Avoid_: User, consumer, customer, integrator (the people who build it)
+
+**API key** (fr. _clé d'API_):
+The credential that identifies one integration client and carries its permissions and its scope.
+_Avoid_: Token (v1's organisation-wide credential), secret, password
+
+**Organisation token** (fr. _jeton d'organisation_):
+The v1 credential, one per organisation, which sees every site.
+_Avoid_: API key, global key
+
+**Permission** (fr. _permission_):
+What an API key allows its integration client to do, such as reading tickets. It says nothing about where.
+_Avoid_: Scope, role, right
+
+**Scope** (fr. _périmètre_):
+The branch of the site hierarchy an API key gives access to. It says where, never what.
+_Avoid_: Permission (the OAuth sense of "scope"), site list, access level
+
+**Incremental sync** (fr. _synchronisation incrémentale_):
+A sync that collects only what changed in the scope since the previous one.
+_Avoid_: Export, full sync, polling
+
+**Ticket version** (fr. _version de ticket_):
+A ticket as it stands between two consecutive changes. An incremental sync may return a ticket again in a newer version, never the same version twice.
+_Avoid_: Revision, API version
+
+**Tombstone** (fr. _marqueur de suppression_):
+What remains of a deleted ticket: its identity and when it was deleted, so that integration clients can delete their copy.
+_Avoid_: Soft delete, archived ticket, closed ticket
+
+**Lost ticket** (fr. _ticket perdu_):
+A ticket of the scope that a sync should have collected and did not.
+_Avoid_: Missing row, skipped ticket
+
+**Duplicated ticket** (fr. _ticket en double_):
+A ticket that one sync returned more than once in the same version.
+_Avoid_: Ticket returned in a newer version, two tickets reporting one deviation
+
+**Ghost ticket** (fr. _ticket fantôme_):
+A ticket deleted in Atelio that a customer's copy still holds.
+_Avoid_: Orphan, stale ticket
