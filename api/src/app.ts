@@ -2,9 +2,10 @@ import { type Context, Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 import { authenticate, authorize, type Permission } from "./api-keys.ts";
 import type { Database } from "./database.ts";
+import type { Scope } from "./scope.ts";
 import { listTickets, presentTicket } from "./tickets.ts";
 
-type Authorized = { Variables: { scopeNodeId: number } };
+type Authorized = { Variables: { scope: Scope } };
 
 const BEARER_CREDENTIAL = /^Bearer +(\S+)$/i;
 
@@ -38,8 +39,8 @@ const requirePermission = (database: Database, permission: Permission) =>
       );
     }
 
-    const scopeNodeId = authorize(apiKey, permission);
-    if (scopeNodeId === undefined) {
+    const scope = authorize(apiKey, permission);
+    if (scope === undefined) {
       return problem(
         context,
         403,
@@ -47,7 +48,7 @@ const requirePermission = (database: Database, permission: Permission) =>
         `The API key is valid, but lacks the permission \`${permission}\`.`,
       );
     }
-    context.set("scopeNodeId", scopeNodeId);
+    context.set("scope", scope);
     await next();
   });
 
@@ -58,7 +59,7 @@ export const createApp = (database: Database) =>
       "/v2/tickets",
       requirePermission(database, "tickets:read"),
       async (context) => {
-        const tickets = await listTickets(database, context.var.scopeNodeId);
+        const tickets = await listTickets(database, context.var.scope);
         return context.json({ data: tickets.map(presentTicket) });
       },
     );

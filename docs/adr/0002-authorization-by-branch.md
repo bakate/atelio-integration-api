@@ -17,7 +17,7 @@ Two questions are easy to blend: who calls, and what that caller may read. A han
 - `authenticate` says who calls: the API key a credential stands for, or nothing, answered with 401;
 - `authorize` says where that key holds a permission: its scope, or nothing, answered with 403.
 
-A handler learns the scope from `authorize` alone, so it cannot query tickets without having asked for a permission.
+A handler learns the scope from `authorize` alone, so it cannot query tickets without having asked for a permission. The type says so: a query on tickets takes a `Scope`, which only `authorize` makes, and a node's id in its place does not compile.
 
 **The scope is a condition of the SQL query** (`isInScope`, ADR 0007), never a filter on rows already loaded. A ticket outside the scope does not leave the database: it cannot leak through a count, a page size, a log or a forgotten filter.
 

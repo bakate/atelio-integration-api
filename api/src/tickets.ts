@@ -1,12 +1,12 @@
 import { and, asc, isNull } from "drizzle-orm";
 import type { Database } from "./database.ts";
 import { ticket } from "./schema.ts";
-import { isInScope } from "./scope.ts";
+import { isInScope, type Scope } from "./scope.ts";
 
 /** Lists the tickets of a scope, without its tombstones, from the oldest version to the latest. */
-export const listTickets = (database: Database, scopeNodeId: number) =>
+export const listTickets = (database: Database, scope: Scope) =>
   database.select().from(ticket)
-    .where(and(isInScope(scopeNodeId), isNull(ticket.deletedAt)))
+    .where(and(isInScope(scope), isNull(ticket.deletedAt)))
     .orderBy(asc(ticket.updatedAt), asc(ticket.id));
 
 const isoTime = (time: string): string =>
