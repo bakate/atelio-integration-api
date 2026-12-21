@@ -10,6 +10,7 @@ import {
   nodeNameOf,
 } from "./site-hierarchy.ts";
 import { openTestDatabase } from "./test-database.ts";
+import { V1_DOWN } from "./v1-service.ts";
 
 /** Reads the key off what the command shows, as an admin does. */
 const readShownKey = ({ succeeded, message }: Outcome): IssuedApiKey => {
@@ -23,7 +24,7 @@ export const createSystemUnderTest = async () => {
   const testDatabase = await openTestDatabase();
   const { database } = testDatabase;
   const tickets = await createSiteHierarchy(database);
-  const app = createApp(database);
+  const app = createApp(database, V1_DOWN);
 
   const requestKey = (
     scope: NodeName | "Unknown",

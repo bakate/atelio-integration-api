@@ -42,19 +42,18 @@ cd generator
 deno task load                # the same rows each time; another seed: deno task load 7
 ```
 
-Then serve v1 on that history:
+Then serve v1 on that history, on the port the entry point forwards to:
 
 ```bash
 cd legacy
 export DJANGO_DEBUG=1 DJANGO_SECRET_KEY=local
 export ORGANISATION_TOKENS=1=local-token   # <organisation id>=<token>, separated by commas
-uv run python manage.py runserver
-curl -H 'Authorization: Token local-token' 'localhost:8000/v1/tickets?offset=0&limit=2'
+uv run python manage.py runserver 8001
 ```
 
-The responses v1 clients rely on are recorded in [`legacy/tests/contract/v1-tickets.json`](legacy/tests/contract/v1-tickets.json), with the rows they were recorded from.
+The responses v1 clients rely on are recorded in [`legacy/tests/contract/v1-tickets.json`](legacy/tests/contract/v1-tickets.json), with the rows they were recorded from. `deno task test` replays them through the entry point, against the real v1.
 
-To sync the tickets of a division on v2, issue an API key scoped to its node (2 is the Dairy division) and start the API, after stopping v1, which uses the same port:
+In another terminal, to sync the tickets of a division on v2, issue an API key scoped to its node (2 is the Dairy division) and start the API. It is the single entry point: it serves v2 and forwards `/v1` to the legacy service (ADR 0006), at `V1_URL` or `http://127.0.0.1:8001`:
 
 ```bash
 cd api
@@ -62,9 +61,12 @@ deno task keys issue --client "Dairy BI" --scope 2 --permission tickets:read   #
 deno task dev
 
 curl -H "Authorization: Bearer <API key>" http://localhost:8000/v2/tickets
+curl -i -H 'Authorization: Token local-token' 'http://localhost:8000/v1/tickets?offset=0&limit=2'
 ```
 
 Each page returns the tickets and tombstones changed since the previous one, oldest change first, with a `next_cursor`. Send it back as `?cursor=<next_cursor>` while `has_more` is true, then keep it: the next sync starts from it. `?updated_after=2026-12-01T00:00:00Z` starts a sync from a date instead of the beginning (ADR 0005).
+
+Every v1 answer says that v1 is deprecated and until when it is served (ADR 0004). When v1 does not answer, the entry point does: 502 if it is down, 504 after 90 seconds.
 
 `deno task keys rotate <key id>` replaces a key, keeping its permissions and scope; `deno task keys revoke <key id>` stops it for good (ADR 0003).
 

@@ -19,8 +19,8 @@ The coupling is accepted, and kept where it can be seen:
 
 | Technology | Where v2 depends on it | What replacing it would take |
 | :--------- | :--------------------- | :--------------------------- |
-| Deno       | The two programs, `main.ts` and `admin.ts`, the database's URL, the test runner | Little: the spec keeps Node as a fallback |
-| Hono       | `app.ts` | Rewriting the routes |
+| Deno       | The two programs, `main.ts` and `admin.ts`, the URLs of the database and of v1, the test runner | Little: the spec keeps Node as a fallback |
+| Hono       | `app.ts`, `problem.ts`, `v1-proxy.ts` | Rewriting the routes and the proxy |
 | Drizzle    | `schema.ts`, `database.ts` and the modules that query: `api-keys.ts`, `ticket-sync.ts`, `scope.ts` | Rewriting those queries |
 | PostgreSQL | The queries, and the triggers and constraints of the legacy migrations | Rebuilding the guarantees both APIs rest on |
 

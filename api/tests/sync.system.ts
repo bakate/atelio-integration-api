@@ -13,6 +13,7 @@ import {
   openTestDatabase,
   type TestDatabase,
 } from "./test-database.ts";
+import { V1_DOWN } from "./v1-service.ts";
 
 type Change = Readonly<{ id: number; state?: string; deleted_at?: string }>;
 
@@ -41,7 +42,7 @@ const createSystemOn = async (testDatabase: TestDatabase) => {
   const { database } = testDatabase;
   const { reportTicketOn, deleteTicketOn, leaveTombstoneOn } =
     await createSiteHierarchy(database);
-  const app = createApp(database);
+  const app = createApp(database, V1_DOWN);
 
   const requestPage = async (key: string, start: Start): Promise<Page> => {
     const response = await app.request(
