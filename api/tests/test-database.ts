@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import { connect, type Database } from "../src/database.ts";
 import { apiKey, node, ticket } from "../src/schema.ts";
 
-const TEST_DATABASE_URL = Deno.env.get("TEST_DATABASE_URL") ??
+export const TEST_DATABASE_URL = Deno.env.get("TEST_DATABASE_URL") ??
   "postgres://atelio:atelio@localhost:5433/app_test";
 
 class Rollback extends Error {}
