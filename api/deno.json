@@ -1,0 +1,11 @@
+{
+  "name": "@atelio/api",
+  "exports": "./src/app.ts",
+  "tasks": {
+    "dev": "deno run --watch --allow-net src/main.ts"
+  },
+  "imports": {
+    "@std/assert": "jsr:@std/assert@^1.0.19",
+    "hono": "npm:hono@^5.0.0"
+  }
+}

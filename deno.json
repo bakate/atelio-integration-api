@@ -1,0 +1,14 @@
+{
+  "workspace": ["./api", "./generator"],
+  "tasks": {
+    "verify": "deno fmt --check && deno lint && deno check && deno test"
+  },
+  "fmt": {
+    "include": ["deno.json", "api/", "generator/"]
+  },
+  "lint": {
+    // For packages published to JSR; these are not.
+    "rules": { "exclude": ["no-slow-types"] }
+  },
+  "exclude": ["legacy/"]
+}
