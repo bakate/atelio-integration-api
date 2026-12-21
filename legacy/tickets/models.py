@@ -1,0 +1,92 @@
+from django.db import models
+from django.db.models.functions import Now
+
+
+class Node(models.Model):
+    class Level(models.TextChoices):
+        ORGANISATION = "organisation"
+        DIVISION = "division"
+        SITE = "site"
+        ZONE = "zone"
+        LINE = "line"
+
+    id = models.BigAutoField(primary_key=True)
+    parent = models.ForeignKey("self", models.PROTECT, null=True, related_name="children")
+    level = models.TextField(choices=Level)
+    name = models.TextField()
+    # The ids from the organisation down to this node, each followed by a slash: "1/2/14/".
+    # A branch is every path that starts with its node's; its last slash keeps 1/20/ out of 1/2/'s.
+    # The C collation lets the index of the unique constraint serve that prefix search.
+    path = models.TextField(unique=True, db_collation="C")
+
+    class Meta:
+        db_table = "node"
+        constraints = [
+            models.CheckConstraint(
+                name="node_level_is_known",
+                condition=models.Q(
+                    level__in=["organisation", "division", "site", "zone", "line"],
+                ),
+            ),
+            models.CheckConstraint(
+                name="node_without_parent_is_an_organisation",
+                condition=models.Q(level="organisation", parent__isnull=True)
+                | (~models.Q(level="organisation") & models.Q(parent__isnull=False)),
+            ),
+            # Without its last slash, a path would also select the branches it is a text prefix of.
+            models.CheckConstraint(
+                name="node_path_is_ids_each_followed_by_a_slash",
+                condition=models.Q(path__regex=r"^([0-9]+/)+$"),
+            ),
+        ]
+
+    def __str__(self):
+        return self.name
+
+
+class Ticket(models.Model):
+    """A ticket, or its tombstone once `deleted_at` is set.
+
+    Triggers (migration 0002) move `updated_at` on every update and turn a deletion into a
+    tombstone, whichever application writes. Reload a ticket after saving it to read them.
+    """
+
+    class Category(models.TextChoices):
+        SAFETY = "safety"
+        QUALITY = "quality"
+        COST = "cost"
+        DELIVERY = "delivery"
+        PEOPLE = "people"
+
+    class State(models.TextChoices):
+        REPORTED = "reported"
+        TAKEN_ON = "taken_on"
+        RESOLVED = "resolved"
+        CLOSED = "closed"
+
+    id = models.BigAutoField(primary_key=True)
+    node = models.ForeignKey(Node, models.PROTECT, related_name="tickets")
+    category = models.TextField(choices=Category)
+    title = models.TextField()
+    state = models.TextField(choices=State)
+    reported_at = models.DateTimeField(db_default=Now())
+    updated_at = models.DateTimeField(db_default=Now())
+    deleted_at = models.DateTimeField(null=True)
+
+    class Meta:
+        db_table = "ticket"
+        constraints = [
+            models.CheckConstraint(
+                name="ticket_category_is_known",
+                condition=models.Q(
+                    category__in=["safety", "quality", "cost", "delivery", "people"],
+                ),
+            ),
+            models.CheckConstraint(
+                name="ticket_state_is_known",
+                condition=models.Q(state__in=["reported", "taken_on", "resolved", "closed"]),
+            ),
+        ]
+
+    def __str__(self):
+        return self.title

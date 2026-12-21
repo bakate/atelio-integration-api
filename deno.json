@@ -1,7 +1,8 @@
 {
   "workspace": ["./api", "./generator"],
   "tasks": {
-    "verify": "deno fmt --check && deno lint && deno check && deno test"
+    "test": "deno test --allow-net --allow-env",
+    "verify": "deno fmt --check && deno lint && deno check && deno task test"
   },
   "fmt": {
     "include": ["deno.json", "api/", "generator/"]
