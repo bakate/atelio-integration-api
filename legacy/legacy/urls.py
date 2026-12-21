@@ -1,3 +1,8 @@
-from django.urls import URLPattern, URLResolver
+from django.urls import path
 
-urlpatterns: list[URLPattern | URLResolver] = []
+from tickets.views import TicketDetail, TicketList
+
+urlpatterns = [
+    path("v1/tickets", TicketList.as_view()),
+    path("v1/tickets/<int:pk>", TicketDetail.as_view()),
+]
