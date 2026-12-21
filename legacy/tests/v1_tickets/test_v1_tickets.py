@@ -84,22 +84,23 @@ def test_given_a_deleted_ticket_when_a_client_lists_tickets_then_it_has_vanished
 def test_given_a_ticket_when_a_client_reads_it_then_it_gets_that_ticket(system):
     _, ticket = system.report_tickets(2)
 
-    answer = system.read_through_v1(ticket.id)
+    answer = system.read_ticket(ticket.id)
 
     assert answer["id"] == ticket.id
     assert answer["title"] == ticket.title
 
 
 def test_given_an_unknown_ticket_when_a_client_reads_it_then_it_is_not_found(system, not_found):
-    answer = system.read_through_v1(UNKNOWN_TICKET_ID)
+    answer = system.read_ticket(UNKNOWN_TICKET_ID)
 
     assert answer == not_found
 
 
 def test_given_a_deleted_ticket_when_a_client_reads_it_then_it_is_not_found(system, not_found):
-    deleted = system.delete(system.report_ticket())
+    deleted = system.report_ticket()
+    system.delete(deleted)
 
-    answer = system.read_through_v1(deleted.id)
+    answer = system.read_ticket(deleted.id)
 
     assert answer == not_found
 
@@ -119,7 +120,7 @@ def test_given_no_valid_organisation_token_when_a_client_reads_a_ticket_then_it_
 ):
     ticket = system.report_ticket()
 
-    answer = system.read_through_v1(ticket.id, credential=refused_credential)
+    answer = system.read_ticket(ticket.id, credential=refused_credential)
 
     assert answer == unauthenticated
 
@@ -160,6 +161,6 @@ def test_given_a_ticket_of_another_organisation_when_a_client_reads_it_then_it_i
 ):
     ticket = system.report_ticket(node=system.add_other_organisation())
 
-    answer = system.read_through_v1(ticket.id)
+    answer = system.read_ticket(ticket.id)
 
     assert answer == not_found
