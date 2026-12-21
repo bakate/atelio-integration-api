@@ -1,4 +1,6 @@
-import { node, ticket } from "@atelio/api/schema";
+import { assertExists } from "@std/assert";
+import { issueApiKey } from "@atelio/api/api-keys";
+import { apiKey, node, ticket } from "@atelio/api/schema";
 import { openTestDatabase } from "@atelio/api/testing";
 import type { History } from "../src/generate-history.ts";
 import { loadHistory } from "../src/load-history.ts";
@@ -17,6 +19,17 @@ export const createSystemUnderTest = async () => {
       await database.update(ticket).set({ state: "closed" });
       await database.delete(ticket);
     },
+    issueKeyOnFirstNode: async (): Promise<void> => {
+      const [first] = await database.select().from(node).orderBy(node.id)
+        .limit(1);
+      const issued = await issueApiKey(database, {
+        integrationClient: "BI",
+        permissions: ["tickets:read"],
+        scopeNodeId: first.id,
+      });
+      assertExists(issued);
+    },
+    countKeys: (): Promise<number> => database.$count(apiKey),
     readStoredHistory: async (): Promise<History> => {
       const tickets = await database.select().from(ticket).orderBy(ticket.id);
       return {

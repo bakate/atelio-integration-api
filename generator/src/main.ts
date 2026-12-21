@@ -1,8 +1,7 @@
-import { connect } from "@atelio/api/database";
+import { connect, databaseUrl } from "@atelio/api/database";
 import { generateHistory } from "./generate-history.ts";
 import { loadHistory } from "./load-history.ts";
 
-const DEFAULT_DATABASE_URL = "postgres://atelio:atelio@localhost:5433/app";
 const DEFAULT_SEED = "42";
 
 const seed = Number(Deno.args[0] ?? DEFAULT_SEED);
@@ -12,9 +11,7 @@ if (!Number.isInteger(seed)) {
 }
 
 const history = generateHistory(seed);
-const { database, close } = connect(
-  Deno.env.get("DATABASE_URL") ?? DEFAULT_DATABASE_URL,
-);
+const { database, close } = connect(databaseUrl());
 try {
   await loadHistory(database, history);
 } finally {

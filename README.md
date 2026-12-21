@@ -35,7 +35,7 @@ deno task verify              # api/ and generator/: format, lint, types, tests
 
 Run `pytest` before `deno task verify` after pulling a new migration: the Deno tests need `app_test` migrated.
 
-To fill `app` with the synthetic history, **replacing every node and ticket in it**:
+To fill `app` with the synthetic history, **replacing every node and ticket in it, and removing every API key**:
 
 ```bash
 cd generator
@@ -53,5 +53,17 @@ curl -H 'Authorization: Token local-token' 'localhost:8000/v1/tickets?offset=0&l
 ```
 
 The responses v1 clients rely on are recorded in [`legacy/tests/contract/v1-tickets.json`](legacy/tests/contract/v1-tickets.json), with the rows they were recorded from.
+
+To list the tickets of a division on v2, issue an API key scoped to its node (2 is the Dairy division) and start the API, after stopping v1, which uses the same port:
+
+```bash
+cd api
+deno task keys issue --client "Dairy BI" --scope 2 --permission tickets:read   # shows the key, once
+deno task dev
+
+curl -H "Authorization: Bearer <API key>" http://localhost:8000/v2/tickets
+```
+
+`deno task keys rotate <key id>` replaces a key, keeping its permissions and scope; `deno task keys revoke <key id>` stops it for good (ADR 0003).
 
 `app_test` is created with the volume, on the first start. To start again from empty databases: `docker compose down -v`.

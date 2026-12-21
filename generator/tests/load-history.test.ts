@@ -21,3 +21,13 @@ Deno.test("Given a loaded history whose tickets changed, when it is loaded again
 
   assertEquals(await system.readStoredHistory(), history);
 });
+
+Deno.test("Given an API key scoped to a node of a history, when another history is loaded, then the key is gone", async () => {
+  await using system = await createSystemUnderTest();
+  await system.loadHistory(history);
+  await system.issueKeyOnFirstNode();
+
+  await system.loadHistory(generateHistory(7));
+
+  assertEquals(await system.countKeys(), 0);
+});

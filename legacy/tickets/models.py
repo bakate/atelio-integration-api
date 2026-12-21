@@ -1,3 +1,4 @@
+from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from django.db.models.functions import Now
 
@@ -90,3 +91,35 @@ class Ticket(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class ApiKey(models.Model):
+    """The credential of one integration client of v2, which alone issues and reads it."""
+
+    class Permission(models.TextChoices):
+        TICKETS_READ = "tickets:read"
+
+    id = models.BigAutoField(primary_key=True)
+    integration_client = models.TextField()
+    key_hash = models.TextField(unique=True)
+    permissions = ArrayField(models.TextField(choices=Permission))
+    scope_node = models.ForeignKey(Node, models.PROTECT, related_name="api_keys")
+    issued_at = models.DateTimeField(db_default=Now())
+    revoked_at = models.DateTimeField(null=True)
+
+    class Meta:
+        db_table = "api_key"
+        constraints = [
+            # The hexadecimal form of a SHA-256: a key in clear is refused.
+            models.CheckConstraint(
+                name="api_key_hash_is_a_sha_256",
+                condition=models.Q(key_hash__regex=r"^[0-9a-f]{64}$"),
+            ),
+            models.CheckConstraint(
+                name="api_key_permissions_are_known",
+                condition=models.Q(permissions__contained_by=["tickets:read"]),
+            ),
+        ]
+
+    def __str__(self):
+        return self.integration_client

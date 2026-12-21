@@ -1,3 +1,64 @@
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
+import { createMiddleware } from "hono/factory";
+import { authenticate, authorize, type Permission } from "./api-keys.ts";
+import type { Database } from "./database.ts";
+import { listTickets, presentTicket } from "./tickets.ts";
 
-export const app = new Hono();
+type Authorized = { Variables: { scopeNodeId: number } };
+
+const BEARER_CREDENTIAL = /^Bearer +(\S+)$/i;
+
+/** An error a person can read, as problem details (RFC 9457). */
+const problem = (
+  context: Context,
+  status: 401 | 403,
+  title: string,
+  detail: string,
+) =>
+  context.json({ status, title, detail }, status, {
+    "Content-Type": "application/problem+json",
+  });
+
+/**
+ * Authenticates the API key, then authorizes it. The handler receives the scope and not the key, so
+ * it cannot query a branch without having asked for a permission.
+ */
+const requirePermission = (database: Database, permission: Permission) =>
+  createMiddleware<Authorized>(async (context, next) => {
+    const [, key] =
+      context.req.header("Authorization")?.match(BEARER_CREDENTIAL) ?? [];
+    const apiKey = key ? await authenticate(database, key) : undefined;
+    if (!apiKey) {
+      context.header("WWW-Authenticate", "Bearer");
+      return problem(
+        context,
+        401,
+        "Invalid API key",
+        "The API key is missing, unknown or revoked. Send yours in the header `Authorization: Bearer <API key>`.",
+      );
+    }
+
+    const scopeNodeId = authorize(apiKey, permission);
+    if (scopeNodeId === undefined) {
+      return problem(
+        context,
+        403,
+        "Missing permission",
+        `The API key is valid, but lacks the permission \`${permission}\`.`,
+      );
+    }
+    context.set("scopeNodeId", scopeNodeId);
+    await next();
+  });
+
+/** The entry point of the integration API. */
+export const createApp = (database: Database) =>
+  new Hono()
+    .get(
+      "/v2/tickets",
+      requirePermission(database, "tickets:read"),
+      async (context) => {
+        const tickets = await listTickets(database, context.var.scopeNodeId);
+        return context.json({ data: tickets.map(presentTicket) });
+      },
+    );

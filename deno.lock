@@ -2,10 +2,12 @@
   "version": "5",
   "specifiers": {
     "jsr:@std/assert@^1.0.19": "1.0.19",
+    "jsr:@std/encoding@^1.0.10": "1.0.11",
     "jsr:@std/internal@^1.0.12": "1.0.14",
     "npm:drizzle-orm@~0.45.4": "0.45.4_postgres@4.3.0",
     "npm:hono@5": "5.0.3",
-    "npm:postgres@^4.3.0": "4.3.0"
+    "npm:postgres@^4.3.0": "4.3.0",
+    "npm:zod@4": "4.6.7"
   },
   "jsr": {
     "@std/assert@1.0.19": {
@@ -13,6 +15,9 @@
       "dependencies": [
         "jsr:@std/internal"
       ]
+    },
+    "@std/encoding@1.0.11": {
+      "integrity": "e7cef2f0b3153bccc17431e7c864a1de03a4b6d9647389c43e08aaa775d37385"
     },
     "@std/internal@1.0.14": {
       "integrity": "291516b3d4c35024d6ffbc0a9df5bf4c64116e05b50012cf846710152d2ffdf7"
@@ -33,6 +38,9 @@
     },
     "postgres@4.3.0": {
       "integrity": "sha512-szNqTXEd4J7oYteLv420B2uDz1dVciUuS15aLjiJUdLma3vRpgxXJgX6cbYiAK8BfLmSwhhdnqe8xgC5Dsuy2w=="
+    },
+    "zod@4.6.7": {
+      "integrity": "sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg=="
     }
   },
   "workspace": {
@@ -40,9 +48,11 @@
       "api": {
         "dependencies": [
           "jsr:@std/assert@^1.0.19",
+          "jsr:@std/encoding@^1.0.10",
           "npm:drizzle-orm@~0.45.4",
           "npm:hono@5",
-          "npm:postgres@^4.3.0"
+          "npm:postgres@^4.3.0",
+          "npm:zod@4"
         ]
       },
       "generator": {

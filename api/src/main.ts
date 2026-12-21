@@ -1,3 +1,6 @@
-import { app } from "./app.ts";
+import { createApp } from "./app.ts";
+import { connect, databaseUrl } from "./database.ts";
 
-Deno.serve(app.fetch);
+const { database } = connect(databaseUrl());
+
+Deno.serve(createApp(database).fetch);

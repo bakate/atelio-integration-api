@@ -2,17 +2,21 @@
   "name": "@atelio/api",
   "exports": {
     ".": "./src/app.ts",
+    "./api-keys": "./src/api-keys.ts",
     "./database": "./src/database.ts",
     "./schema": "./src/schema.ts",
     "./testing": "./tests/test-database.ts"
   },
   "tasks": {
-    "dev": "deno run --watch --allow-net src/main.ts"
+    "dev": "deno run --watch --allow-net --allow-env src/main.ts",
+    "keys": "deno run --allow-net --allow-env src/admin.ts"
   },
   "imports": {
     "@std/assert": "jsr:@std/assert@^1.0.19",
+    "@std/encoding": "jsr:@std/encoding@^1.0.10",
     "drizzle-orm": "npm:drizzle-orm@^0.45.4",
     "hono": "npm:hono@^5.0.0",
-    "postgres": "npm:postgres@^4.3.0"
+    "postgres": "npm:postgres@^4.3.0",
+    "zod": "npm:zod@^4.0.0"
   }
 }
