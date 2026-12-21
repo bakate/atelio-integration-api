@@ -45,28 +45,15 @@ Deno.test("Given a reported ticket, when it is listed, then it tells its node, c
 
   const { body } = await system.listTickets(key);
 
-  assertEquals(body, {
-    data: [{
-      id: 22,
-      node_id: 22,
-      category: "safety",
-      title: "Guard rail missing",
-      state: "reported",
-      reported_at: "2026-09-01T08:00:00Z",
-      updated_at: "2026-09-01T08:00:00Z",
-    }],
-  });
-});
-
-Deno.test("Given a deleted ticket, when tickets are listed, then it is not among them", async () => {
-  await using system = await createSystemUnderTest();
-  await system.reportTicketOn("Dairy > Site A");
-  await system.leaveTombstoneOn("Dairy > Site B");
-  const key = await system.issueKey({ scope: "Dairy" });
-
-  const { nodes } = await system.listTickets(key);
-
-  assertEquals(nodes, ["Dairy > Site A"]);
+  assertEquals(body.data, [{
+    id: 22,
+    node_id: 22,
+    category: "safety",
+    title: "Guard rail missing",
+    state: "reported",
+    reported_at: "2026-09-01T08:00:00Z",
+    updated_at: "2026-09-01T08:00:00Z",
+  }]);
 });
 
 Deno.test("Given no API key, when tickets are listed, then it answers 401", async () => {

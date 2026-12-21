@@ -3,6 +3,14 @@ from django.db import models
 from django.db.models.functions import Now
 
 
+class ClockTime(models.Func):
+    """The time the row is written, where Now() gives the time its statement started."""
+
+    function = "CLOCK_TIMESTAMP"
+    arity = 0
+    output_field = models.DateTimeField()
+
+
 class Node(models.Model):
     class Level(models.TextChoices):
         ORGANISATION = "organisation"
@@ -71,11 +79,15 @@ class Ticket(models.Model):
     title = models.TextField()
     state = models.TextField(choices=State)
     reported_at = models.DateTimeField(db_default=Now())
-    updated_at = models.DateTimeField(db_default=Now())
+    # The clock, as in the triggers: v2's sync relies on an update time never being earlier than the
+    # transaction that writes it, as other sessions see it start (ADR 0005).
+    updated_at = models.DateTimeField(db_default=ClockTime())
     deleted_at = models.DateTimeField(null=True)
 
     class Meta:
         db_table = "ticket"
+        # The order of v2's sync, which reads on from a position in it (ADR 0005).
+        indexes = [models.Index(fields=["updated_at", "id"], name="ticket_by_version")]
         constraints = [
             models.CheckConstraint(
                 name="ticket_category_is_known",

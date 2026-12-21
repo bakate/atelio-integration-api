@@ -21,7 +21,7 @@ The coupling is accepted, and kept where it can be seen:
 | :--------- | :--------------------- | :--------------------------- |
 | Deno       | The two programs, `main.ts` and `admin.ts`, the database's URL, the test runner | Little: the spec keeps Node as a fallback |
 | Hono       | `app.ts` | Rewriting the routes |
-| Drizzle    | `schema.ts`, `database.ts` and the modules that query: `api-keys.ts`, `tickets.ts`, `scope.ts` | Rewriting those queries |
+| Drizzle    | `schema.ts`, `database.ts` and the modules that query: `api-keys.ts`, `ticket-sync.ts`, `scope.ts` | Rewriting those queries |
 | PostgreSQL | The queries, and the triggers and constraints of the legacy migrations | Rebuilding the guarantees both APIs rest on |
 
 What protects a change of technology is the tests: the scenarios go through HTTP and the admin command, so they say what must stay true whatever is underneath.
