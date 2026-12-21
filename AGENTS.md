@@ -54,6 +54,14 @@ Tests describe behaviour, never construction: a reviewer reads each one as a sce
 - Prefer a real dependency (the test database) to a mock of our own code.
 - The v1 contract tests are the safety net of the migration: never weaken one to make a v2 change pass.
 
+## Commits and Pull Requests
+
+- Commit subjects and pull request titles follow Conventional Commits, starting in lower case: `feat(api): add …`.
+- A pull request holds a single commit: amend it, then `git push --force-with-lease`. It is squash-merged, and its title becomes the commit on `main`; GitHub takes that title from the commit, so keep the two identical.
+- The description stays under five lines: what changes, why, and its issue (`Closes #2`, `Refs #1`). The diff, the commit and the CI show the rest.
+- Stacked pull requests are merged from the bottom. After each squash merge, rebase the next one: `git rebase --onto origin/main <old-base-commit>`.
+- Record a decision a newcomer would ask about as a short ADR in `docs/adr/`, listed in its `README.md`.
+
 ## Agent skills
 
 ### Issue tracker
