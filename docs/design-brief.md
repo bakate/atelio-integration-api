@@ -26,10 +26,10 @@ The figures in the README are fictional and say so.
 
 ## The domain
 
-- **Hierarchy**: organisation (the tenant) → site (a plant) → zone (a workshop) → line. A ticket belongs to the lowest level it concerns. Stored as a materialized path or `ltree`, so a scope is a branch.
-- **Life of a deviation**, PDCA style: reported → taken on → an action plan holds actions (owner, due date, done or not) → resolved → closed only once its **effectiveness is verified**. The effectiveness check is what sets a Lean tool apart from a ticket tracker.
-- **Events** expected from the Event Storming: `DeviationReported`, `DeviationTakenOn`, `ActionPlanned`, `ActionDone`, `DeviationResolved`, `EffectivenessVerified`.
-- `GLOSSARY.md` settles the words, in English, with the French shop-floor term beside each one (écart, tour de terrain, SQCDP, plan d'action). Whether "deviation" and "ticket" name the same thing is for #1 to decide.
+- **Hierarchy**: organisation (the tenant) → division (optional) → site (a plant) → zone (a workshop) → line. A ticket belongs to the lowest level it concerns. Stored as a materialized path or `ltree`, so a scope is a branch.
+- **Life of a deviation**, PDCA style: reported → taken on → an action plan holds actions (owner, due date, done or not) → resolved → closed only once its **effectiveness is verified**; if the verification refutes it, the ticket returns to taken on. The effectiveness check is what sets a Lean tool apart from a ticket tracker.
+- **Events** expected from the Event Storming: `DeviationReported`, `DeviationTakenOn`, `ActionPlanned`, `ActionDone`, `DeviationResolved`, `EffectivenessVerified`, `EffectivenessRefuted`. The [board](modeling/deviation-lifecycle.md) adds `TicketClosed` and `TicketDeleted`.
+- `GLOSSARY.md` settles the words, in English, with the French shop-floor term beside each one (écart, tour de terrain, SQCDP, plan d'action). A deviation is the fact, a ticket is the record that follows it (settled in #1).
 
 ## Decisions
 
@@ -39,7 +39,7 @@ The figures in the README are fictional and say so.
 | 0002 | Authorization by **branch** of the site hierarchy, applied in the SQL query | Per-site access only: too coarse for a division's BI |
 | 0003 | **API keys**, hashed, rotatable, revocable, each with a permission and a scope. Authentication (who calls) and authorization (which permission over which branch) are separate functions | OAuth2 client credentials, when third-party integrators or SSO arrive |
 | 0004 | Major version in the URL (`/v1`, `/v2`), additive changes without a new version, a written list of breaking changes, `Deprecation` and `Sunset` headers on v1 | Dated versions in a header, Stripe style: a perspective, not now |
-| 0005 | An **opaque cursor** over `(updated_at, id)`, `updated_after` to start a sync, **tombstones** for deletions | Offset pagination: the bug to demonstrate |
+| 0005 | An **opaque cursor** over `(updated_at, id)`, `updated_after` to start a sync, **tombstones** for deletions. No lost ticket and never the same version twice, rather than "exactly once" | Offset pagination: the bug to demonstrate |
 | 0006 | **Strangler by proxy**: the Deno app is the single entry point, serves `/v2` and proxies `/v1/*` to Django unchanged | Two separate hosts: the migration would need every client to change URL |
 | 0007 | Recommended, to confirm in #3: the Django migrations own the schema, as legacy does; Drizzle maps the existing tables | v2 owning the schema: v1 would then depend on its successor |
 
