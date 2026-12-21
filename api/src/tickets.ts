@@ -1,24 +1,32 @@
-import { and, asc, isNull } from "drizzle-orm";
-import type { Database } from "./database.ts";
-import { ticket } from "./schema.ts";
-import { isInScope, type Scope } from "./scope.ts";
+import type { ticket } from "./schema.ts";
+import { isoTime } from "./time.ts";
 
-/** Lists the tickets of a scope, without its tombstones, from the oldest version to the latest. */
-export const listTickets = (database: Database, scope: Scope) =>
-  database.select().from(ticket)
-    .where(and(isInScope(scope), isNull(ticket.deletedAt)))
-    .orderBy(asc(ticket.updatedAt), asc(ticket.id));
+type StoredTicket = typeof ticket.$inferSelect;
 
-const isoTime = (time: string): string =>
-  Temporal.Instant.from(time).toString();
+// What v2 promises its clients, written out so that a change to it is deliberate.
 
-/** A ticket as v2 represents it. */
-export const presentTicket = (row: typeof ticket.$inferSelect) => ({
-  id: row.id,
-  node_id: row.nodeId,
-  category: row.category,
-  title: row.title,
-  state: row.state,
-  reported_at: isoTime(row.reportedAt),
-  updated_at: isoTime(row.updatedAt),
-});
+export type Ticket = Readonly<{
+  id: number;
+  node_id: number;
+  category: StoredTicket["category"];
+  title: string;
+  state: StoredTicket["state"];
+  reported_at: string;
+  updated_at: string;
+}>;
+
+export type Tombstone = Readonly<{ id: number; deleted_at: string }>;
+
+/** Represents a stored ticket or, once deleted, its tombstone. */
+export const presentChange = (row: StoredTicket): Ticket | Tombstone =>
+  row.deletedAt === null
+    ? {
+      id: row.id,
+      node_id: row.nodeId,
+      category: row.category,
+      title: row.title,
+      state: row.state,
+      reported_at: isoTime(row.reportedAt),
+      updated_at: isoTime(row.updatedAt),
+    }
+    : { id: row.id, deleted_at: isoTime(row.deletedAt) };

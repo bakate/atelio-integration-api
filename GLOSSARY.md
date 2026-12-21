@@ -106,6 +106,10 @@ _Avoid_: Permission (the OAuth sense of "scope"), site list, access level
 A sync that collects only what changed in the scope since the previous one.
 _Avoid_: Export, full sync, polling
 
+**Cursor** (fr. _curseur_):
+The opaque position an incremental sync has reached. The integration client sends it back as is, to read the next page or to start its next sync.
+_Avoid_: Offset, page number, token
+
 **Ticket version** (fr. _version de ticket_):
 A ticket as it stands between two consecutive changes. An incremental sync may return a ticket again in a newer version, never the same version twice.
 _Avoid_: Revision, API version

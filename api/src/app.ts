@@ -3,7 +3,7 @@ import { createMiddleware } from "hono/factory";
 import { authenticate, authorize, type Permission } from "./api-keys.ts";
 import type { Database } from "./database.ts";
 import type { Scope } from "./scope.ts";
-import { listTickets, presentTicket } from "./tickets.ts";
+import { syncTickets } from "./ticket-sync.ts";
 
 type Authorized = { Variables: { scope: Scope } };
 
@@ -12,7 +12,7 @@ const BEARER_CREDENTIAL = /^Bearer +(\S+)$/i;
 /** An error a person can read, as problem details (RFC 9457). */
 const problem = (
   context: Context,
-  status: 401 | 403,
+  status: 400 | 401 | 403,
   title: string,
   detail: string,
 ) =>
@@ -59,7 +59,13 @@ export const createApp = (database: Database) =>
       "/v2/tickets",
       requirePermission(database, "tickets:read"),
       async (context) => {
-        const tickets = await listTickets(database, context.var.scope);
-        return context.json({ data: tickets.map(presentTicket) });
+        const result = await syncTickets(
+          database,
+          context.var.scope,
+          context.req.query(),
+        );
+        return "error" in result
+          ? problem(context, 400, "Invalid sync request", result.error)
+          : context.json(result.page);
       },
     );

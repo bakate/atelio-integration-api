@@ -67,6 +67,15 @@ const nodeNames = new Map<number, NodeName>(
 
 export const nodeNameOf = (id: number): NodeName => nodeNames.get(id)!;
 
+/** Takes on the ticket of a node, in the database or in a transaction still open. */
+export const takeOnTicketOn = async (
+  database: Database,
+  name: NodeName,
+): Promise<void> => {
+  await database.update(ticket).set({ state: "taken_on" })
+    .where(eq(ticket.id, nodeIdOf(name)));
+};
+
 /** An organisation with sites in two divisions, and one without a division. */
 export const createSiteHierarchy = async (database: Database) => {
   await database.insert(node).values([...SITE_HIERARCHY]);
@@ -87,14 +96,19 @@ export const createSiteHierarchy = async (database: Database) => {
     });
   };
 
+  const deleteTicketOn = async (name: NodeName): Promise<void> => {
+    await database.delete(ticket).where(eq(ticket.id, nodeIdOf(name)));
+  };
+
   return {
     reportTicketOn,
+    deleteTicketOn,
     reportTicketOnEveryNode: async (): Promise<void> => {
       for (const { name } of SITE_HIERARCHY) await reportTicketOn(name);
     },
     leaveTombstoneOn: async (name: NodeName): Promise<void> => {
       await reportTicketOn(name);
-      await database.delete(ticket).where(eq(ticket.id, nodeIdOf(name)));
+      await deleteTicketOn(name);
     },
   };
 };
