@@ -48,7 +48,7 @@ TypeScript follows a data-oriented style: plain immutable data, pure functions s
 Tests describe behaviour, never construction: a reviewer reads each one as a scenario of the spec.
 
 - Name each test `Given …, when …, then …`, in the glossary's terms.
-- Wiring, transport and fixtures live behind a `createSystemUnderTest` helper, one per module under test (`scope.system.ts` beside `scope.test.ts`); in `legacy/`, the `system` fixture. The body reads as Given, one When (a single action), then Then (the observed result), in the glossary's terms: no path, no query, no row built by hand.
+- Wiring, transport and fixtures live behind a `createSystemUnderTest` helper, one per module under test (`scope.system.ts` beside `scope.test.ts`); in `legacy/`, one folder per suite, with the `system` fixture in its own `conftest.py`. The body reads as Given, one When (a single action), then Then (the observed result), in the glossary's terms: no path, no query, no row built by hand.
 - Each scenario goes red when the behaviour it names breaks. Check it once by breaking the code.
 - Test through a public interface: the HTTP API in e2e, a module's exported function.
 - Prefer a real dependency (the test database) to a mock of our own code.
