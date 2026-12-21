@@ -3,7 +3,9 @@
   "specifiers": {
     "jsr:@std/assert@^1.0.19": "1.0.19",
     "jsr:@std/internal@^1.0.12": "1.0.14",
-    "npm:hono@5": "5.0.3"
+    "npm:drizzle-orm@~0.45.4": "0.45.4_postgres@4.3.0",
+    "npm:hono@5": "5.0.3",
+    "npm:postgres@^4.3.0": "4.3.0"
   },
   "jsr": {
     "@std/assert@1.0.19": {
@@ -17,8 +19,20 @@
     }
   },
   "npm": {
+    "drizzle-orm@0.45.4_postgres@4.3.0": {
+      "integrity": "sha512-NiM1YZpJ2UxyeE67DpDDZ+Tsw4YLX3trSlkNT7Tm9eKoUNb1LvaAaQzXgYQsWs+AQ9TUmmwMmBOCXuqqxUWKKQ==",
+      "dependencies": [
+        "postgres"
+      ],
+      "optionalPeers": [
+        "postgres"
+      ]
+    },
     "hono@5.0.3": {
       "integrity": "sha512-2xMH6gh8+aX9cAOtx+IflNZIwEHP5tvs7ENACWW07kyAIAdSqKl3XkfcTvZLfIgmAuPvhOSVcCW6toMOMpHANw=="
+    },
+    "postgres@4.3.0": {
+      "integrity": "sha512-szNqTXEd4J7oYteLv420B2uDz1dVciUuS15aLjiJUdLma3vRpgxXJgX6cbYiAK8BfLmSwhhdnqe8xgC5Dsuy2w=="
     }
   },
   "workspace": {
@@ -26,12 +40,15 @@
       "api": {
         "dependencies": [
           "jsr:@std/assert@^1.0.19",
-          "npm:hono@5"
+          "npm:drizzle-orm@~0.45.4",
+          "npm:hono@5",
+          "npm:postgres@^4.3.0"
         ]
       },
       "generator": {
         "dependencies": [
-          "jsr:@std/assert@^1.0.19"
+          "jsr:@std/assert@^1.0.19",
+          "npm:drizzle-orm@~0.45.4"
         ]
       }
     }

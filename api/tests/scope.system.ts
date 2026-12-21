@@ -1,0 +1,101 @@
+import { eq } from "drizzle-orm";
+import { node, ticket } from "../src/schema.ts";
+import { isInScope } from "../src/scope.ts";
+import { openTestDatabase } from "./test-database.ts";
+
+type StoredNode = typeof node.$inferSelect;
+
+// Ids 2 and 20, then 3 and 30, so that a branch confused with its text prefix
+// would show.
+const SITE_HIERARCHY = [
+  {
+    id: 1,
+    parentId: null,
+    level: "organisation",
+    path: "1/",
+    name: "Organisation",
+  },
+  { id: 2, parentId: 1, level: "division", path: "1/2/", name: "Dairy" },
+  { id: 3, parentId: 2, level: "site", path: "1/2/3/", name: "Dairy > Site A" },
+  {
+    id: 4,
+    parentId: 3,
+    level: "zone",
+    path: "1/2/3/4/",
+    name: "Dairy > Site A > Packaging",
+  },
+  {
+    id: 5,
+    parentId: 4,
+    level: "line",
+    path: "1/2/3/4/5/",
+    name: "Dairy > Site A > Packaging > Line 1",
+  },
+  { id: 20, parentId: 1, level: "division", path: "1/20/", name: "Bakery" },
+  {
+    id: 21,
+    parentId: 20,
+    level: "site",
+    path: "1/20/21/",
+    name: "Bakery > Site C",
+  },
+  { id: 22, parentId: 1, level: "site", path: "1/22/", name: "Site D" },
+  {
+    id: 30,
+    parentId: 2,
+    level: "site",
+    path: "1/2/30/",
+    name: "Dairy > Site B",
+  },
+] as const satisfies ReadonlyArray<StoredNode>;
+
+const UNKNOWN_NODE_ID = 999;
+
+export type NodeName = (typeof SITE_HIERARCHY)[number]["name"];
+
+const nodeIds = new Map<NodeName | "Unknown", number>([
+  ...SITE_HIERARCHY.map(({ id, name }) => [name, id] as const),
+  ["Unknown", UNKNOWN_NODE_ID],
+]);
+
+/** An organisation with sites in two divisions, and one without a division. */
+export const createSystemUnderTest = async () => {
+  const testDatabase = await openTestDatabase();
+  const { database } = testDatabase;
+  await database.insert(node).values([...SITE_HIERARCHY]);
+
+  const reportTicketOn = async (name: NodeName): Promise<void> => {
+    const id = nodeIds.get(name)!;
+    await database.insert(ticket).values({
+      id,
+      nodeId: id,
+      category: "safety",
+      title: "Guard rail missing",
+      state: "reported",
+      reportedAt: "2026-09-01T08:00:00Z",
+      updatedAt: "2026-09-01T08:00:00Z",
+    });
+  };
+
+  return {
+    reportTicketOnEveryNode: async (): Promise<void> => {
+      for (const { name } of SITE_HIERARCHY) await reportTicketOn(name);
+    },
+    leaveTombstoneOn: async (name: NodeName): Promise<void> => {
+      await reportTicketOn(name);
+      await database.delete(ticket).where(eq(ticket.id, nodeIds.get(name)!));
+    },
+    /** Tells the tickets and tombstones of a scope by the node each is on. */
+    selectScope: async (
+      name: NodeName | "Unknown",
+    ): Promise<ReadonlyArray<string>> => {
+      const rows = await database
+        .select({ name: node.name })
+        .from(ticket)
+        .innerJoin(node, eq(node.id, ticket.nodeId))
+        .where(isInScope(nodeIds.get(name)!));
+      return rows.map((row) => row.name).toSorted();
+    },
+    [Symbol.asyncDispose]: () => testDatabase[Symbol.asyncDispose](),
+  };
+};

@@ -24,11 +24,22 @@ You need [Deno](https://docs.deno.com/runtime/getting_started/installation/) 2.9
 ```bash
 docker compose up -d --wait   # PostgreSQL on localhost:5433, databases app and app_test
 
-deno task verify              # api/ and generator/: format, lint, types, tests
-
 cd legacy
 uv sync
-uv run ruff format --check && uv run ruff check && uv run pytest
+uv run python manage.py migrate   # the legacy migrations own the schema (ADR 0007)
+uv run ruff format --check && uv run ruff check && uv run pytest   # also migrates app_test
+cd ..
+
+deno task verify              # api/ and generator/: format, lint, types, tests
+```
+
+Run `pytest` before `deno task verify` after pulling a new migration: the Deno tests need `app_test` migrated.
+
+To fill `app` with the synthetic history, **replacing every node and ticket in it**:
+
+```bash
+cd generator
+deno task load                # the same rows each time; another seed: deno task load 7
 ```
 
 `app_test` is created with the volume, on the first start. To start again from empty databases: `docker compose down -v`.

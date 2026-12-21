@@ -1,0 +1,41 @@
+import {
+  type AnyPgColumn,
+  bigint,
+  pgTable,
+  text,
+  timestamp,
+} from "drizzle-orm/pg-core";
+
+// The tables belong to the legacy migrations (ADR 0007): this maps the columns v2 uses, and never
+// creates or changes them.
+
+// Strings, which Temporal reads whole. A Date would drop the microseconds PostgreSQL keeps, and with
+// them the exact order of ticket versions.
+const time = (column: string) =>
+  timestamp(column, { withTimezone: true, mode: "string" });
+
+export const node = pgTable("node", {
+  id: bigint({ mode: "number" }).primaryKey(),
+  parentId: bigint("parent_id", { mode: "number" }).references(
+    (): AnyPgColumn => node.id,
+  ),
+  level: text({ enum: ["organisation", "division", "site", "zone", "line"] })
+    .notNull(),
+  name: text().notNull(),
+  path: text().notNull(),
+});
+
+export const ticket = pgTable("ticket", {
+  id: bigint({ mode: "number" }).primaryKey(),
+  nodeId: bigint("node_id", { mode: "number" }).notNull().references(() =>
+    node.id
+  ),
+  category: text({ enum: ["safety", "quality", "cost", "delivery", "people"] })
+    .notNull(),
+  title: text().notNull(),
+  state: text({ enum: ["reported", "taken_on", "resolved", "closed"] })
+    .notNull(),
+  reportedAt: time("reported_at").notNull(),
+  updatedAt: time("updated_at").notNull(),
+  deletedAt: time("deleted_at"),
+});

@@ -1,0 +1,41 @@
+import type { Database } from "@atelio/api/database";
+import { node, ticket } from "@atelio/api/schema";
+import { sql } from "drizzle-orm";
+import type { History } from "./generate-history.ts";
+
+// PostgreSQL accepts at most 65,535 parameters per query.
+const ROWS_PER_INSERT = 1000;
+
+const inBatches = <Row>(rows: ReadonlyArray<Row>): ReadonlyArray<Array<Row>> =>
+  Array.from(
+    { length: Math.ceil(rows.length / ROWS_PER_INSERT) },
+    (_, batch) =>
+      rows.slice(batch * ROWS_PER_INSERT, (batch + 1) * ROWS_PER_INSERT),
+  );
+
+/** Replaces every node and ticket of the database with the history's. */
+export const loadHistory = (
+  database: Database,
+  { nodes, tickets }: History,
+): Promise<void> =>
+  database.transaction(async (transaction) => {
+    // Django defers foreign keys to the commit, and TRUNCATE refuses to run while a check waits.
+    await transaction.execute(sql`SET CONSTRAINTS ALL IMMEDIATE`);
+    // TRUNCATE, because a DELETE would leave tombstones. No CASCADE: it would silently empty any
+    // other table that comes to reference these.
+    await transaction.execute(sql`TRUNCATE ${ticket}, ${node}`);
+
+    for (const batch of inBatches(nodes)) {
+      await transaction.insert(node).values(batch);
+    }
+    for (const batch of inBatches(tickets)) {
+      await transaction.insert(ticket)
+        .values(batch);
+    }
+
+    // The ids are the history's own: the next one PostgreSQL gives must come after them.
+    await transaction.execute(sql`
+      SELECT setval(pg_get_serial_sequence('node', 'id'), (SELECT max(id) FROM ${node})),
+             setval(pg_get_serial_sequence('ticket', 'id'), (SELECT max(id) FROM ${ticket}))
+    `);
+  });
