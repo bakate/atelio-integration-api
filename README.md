@@ -42,4 +42,16 @@ cd generator
 deno task load                # the same rows each time; another seed: deno task load 7
 ```
 
+Then serve v1 on that history:
+
+```bash
+cd legacy
+export DJANGO_DEBUG=1 DJANGO_SECRET_KEY=local
+export ORGANISATION_TOKENS=1=local-token   # <organisation id>=<token>, separated by commas
+uv run python manage.py runserver
+curl -H 'Authorization: Token local-token' 'localhost:8000/v1/tickets?offset=0&limit=2'
+```
+
+The responses v1 clients rely on are recorded in [`legacy/tests/contract/v1-tickets.json`](legacy/tests/contract/v1-tickets.json), with the rows they were recorded from.
+
 `app_test` is created with the volume, on the first start. To start again from empty databases: `docker compose down -v`.

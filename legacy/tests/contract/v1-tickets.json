@@ -1,0 +1,431 @@
+{
+  "given": {
+    "organisation_tokens": "1=contract-token,10=other-contract-token",
+    "nodes": [
+      {
+        "id": 1,
+        "parent_id": null,
+        "level": "organisation",
+        "name": "Fictional Foods",
+        "path": "1/"
+      },
+      {
+        "id": 2,
+        "parent_id": 1,
+        "level": "division",
+        "name": "Dairy",
+        "path": "1/2/"
+      },
+      {
+        "id": 3,
+        "parent_id": 2,
+        "level": "site",
+        "name": "Dairy site 1",
+        "path": "1/2/3/"
+      },
+      {
+        "id": 4,
+        "parent_id": 3,
+        "level": "zone",
+        "name": "Packaging",
+        "path": "1/2/3/4/"
+      },
+      {
+        "id": 5,
+        "parent_id": 4,
+        "level": "line",
+        "name": "Line 1",
+        "path": "1/2/3/4/5/"
+      },
+      {
+        "id": 10,
+        "parent_id": null,
+        "level": "organisation",
+        "name": "Other Fictional Foods",
+        "path": "10/"
+      }
+    ],
+    "tickets": [
+      {
+        "id": 1,
+        "node_id": 5,
+        "category": "safety",
+        "title": "Guard rail missing",
+        "state": "closed",
+        "reported_at": "2026-09-01T08:00:00Z",
+        "updated_at": "2026-09-20T09:30:00.123456Z",
+        "deleted_at": null
+      },
+      {
+        "id": 2,
+        "node_id": 4,
+        "category": "quality",
+        "title": "Seal not airtight",
+        "state": "reported",
+        "reported_at": "2026-09-02T08:00:00Z",
+        "updated_at": "2026-09-02T08:00:00Z",
+        "deleted_at": null
+      },
+      {
+        "id": 3,
+        "node_id": 3,
+        "category": "people",
+        "title": "Training record missing",
+        "state": "taken_on",
+        "reported_at": "2026-09-03T08:00:00Z",
+        "updated_at": "2026-09-05T10:00:00.5Z",
+        "deleted_at": null
+      },
+      {
+        "id": 4,
+        "node_id": 5,
+        "category": "cost",
+        "title": "Compressed air leak",
+        "state": "reported",
+        "reported_at": "2026-09-04T08:00:00Z",
+        "updated_at": "2026-09-21T08:00:00Z",
+        "deleted_at": "2026-09-21T08:00:00Z"
+      },
+      {
+        "id": 5,
+        "node_id": 10,
+        "category": "delivery",
+        "title": "Pallets waiting for a truck",
+        "state": "resolved",
+        "reported_at": "2026-09-05T08:00:00Z",
+        "updated_at": "2026-09-22T08:00:00Z",
+        "deleted_at": null
+      }
+    ]
+  },
+  "exchanges": [
+    {
+      "name": "the first page",
+      "request": {
+        "method": "GET",
+        "path": "/v1/tickets?offset=0&limit=2",
+        "headers": {
+          "Authorization": "Token contract-token"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "count": 3,
+          "next_offset": 2,
+          "results": [
+            {
+              "id": 1,
+              "node_id": 5,
+              "category": "safety",
+              "title": "Guard rail missing",
+              "state": "closed",
+              "reported_at": "2026-09-01T08:00:00Z",
+              "updated_at": "2026-09-20T09:30:00.123456Z"
+            },
+            {
+              "id": 3,
+              "node_id": 3,
+              "category": "people",
+              "title": "Training record missing",
+              "state": "taken_on",
+              "reported_at": "2026-09-03T08:00:00Z",
+              "updated_at": "2026-09-05T10:00:00.500000Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "the last page",
+      "request": {
+        "method": "GET",
+        "path": "/v1/tickets?offset=2&limit=2",
+        "headers": {
+          "Authorization": "Token contract-token"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "count": 3,
+          "next_offset": null,
+          "results": [
+            {
+              "id": 2,
+              "node_id": 4,
+              "category": "quality",
+              "title": "Seal not airtight",
+              "state": "reported",
+              "reported_at": "2026-09-02T08:00:00Z",
+              "updated_at": "2026-09-02T08:00:00Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a page after the last ticket",
+      "request": {
+        "method": "GET",
+        "path": "/v1/tickets?offset=10&limit=2",
+        "headers": {
+          "Authorization": "Token contract-token"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "count": 3,
+          "next_offset": null,
+          "results": []
+        }
+      }
+    },
+    {
+      "name": "a list without offset or limit",
+      "request": {
+        "method": "GET",
+        "path": "/v1/tickets",
+        "headers": {
+          "Authorization": "Token contract-token"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "count": 3,
+          "next_offset": null,
+          "results": [
+            {
+              "id": 1,
+              "node_id": 5,
+              "category": "safety",
+              "title": "Guard rail missing",
+              "state": "closed",
+              "reported_at": "2026-09-01T08:00:00Z",
+              "updated_at": "2026-09-20T09:30:00.123456Z"
+            },
+            {
+              "id": 3,
+              "node_id": 3,
+              "category": "people",
+              "title": "Training record missing",
+              "state": "taken_on",
+              "reported_at": "2026-09-03T08:00:00Z",
+              "updated_at": "2026-09-05T10:00:00.500000Z"
+            },
+            {
+              "id": 2,
+              "node_id": 4,
+              "category": "quality",
+              "title": "Seal not airtight",
+              "state": "reported",
+              "reported_at": "2026-09-02T08:00:00Z",
+              "updated_at": "2026-09-02T08:00:00Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a list with an unreadable offset and limit",
+      "request": {
+        "method": "GET",
+        "path": "/v1/tickets?offset=first&limit=all",
+        "headers": {
+          "Authorization": "Token contract-token"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "count": 3,
+          "next_offset": null,
+          "results": [
+            {
+              "id": 1,
+              "node_id": 5,
+              "category": "safety",
+              "title": "Guard rail missing",
+              "state": "closed",
+              "reported_at": "2026-09-01T08:00:00Z",
+              "updated_at": "2026-09-20T09:30:00.123456Z"
+            },
+            {
+              "id": 3,
+              "node_id": 3,
+              "category": "people",
+              "title": "Training record missing",
+              "state": "taken_on",
+              "reported_at": "2026-09-03T08:00:00Z",
+              "updated_at": "2026-09-05T10:00:00.500000Z"
+            },
+            {
+              "id": 2,
+              "node_id": 4,
+              "category": "quality",
+              "title": "Seal not airtight",
+              "state": "reported",
+              "reported_at": "2026-09-02T08:00:00Z",
+              "updated_at": "2026-09-02T08:00:00Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "one ticket",
+      "request": {
+        "method": "GET",
+        "path": "/v1/tickets/1",
+        "headers": {
+          "Authorization": "Token contract-token"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 1,
+          "node_id": 5,
+          "category": "safety",
+          "title": "Guard rail missing",
+          "state": "closed",
+          "reported_at": "2026-09-01T08:00:00Z",
+          "updated_at": "2026-09-20T09:30:00.123456Z"
+        }
+      }
+    },
+    {
+      "name": "an unknown ticket",
+      "request": {
+        "method": "GET",
+        "path": "/v1/tickets/999",
+        "headers": {
+          "Authorization": "Token contract-token"
+        }
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "detail": "No Ticket matches the given query."
+        }
+      }
+    },
+    {
+      "name": "a deleted ticket",
+      "request": {
+        "method": "GET",
+        "path": "/v1/tickets/4",
+        "headers": {
+          "Authorization": "Token contract-token"
+        }
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "detail": "No Ticket matches the given query."
+        }
+      }
+    },
+    {
+      "name": "a ticket of another organisation",
+      "request": {
+        "method": "GET",
+        "path": "/v1/tickets/5",
+        "headers": {
+          "Authorization": "Token contract-token"
+        }
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "detail": "No Ticket matches the given query."
+        }
+      }
+    },
+    {
+      "name": "a list without a token",
+      "request": {
+        "method": "GET",
+        "path": "/v1/tickets",
+        "headers": {}
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "Content-Type": "application/json",
+          "WWW-Authenticate": "Token"
+        },
+        "body": {
+          "detail": "Missing or invalid organisation token."
+        }
+      }
+    },
+    {
+      "name": "a list with an unknown token",
+      "request": {
+        "method": "GET",
+        "path": "/v1/tickets",
+        "headers": {
+          "Authorization": "Token unknown"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "Content-Type": "application/json",
+          "WWW-Authenticate": "Token"
+        },
+        "body": {
+          "detail": "Missing or invalid organisation token."
+        }
+      }
+    },
+    {
+      "name": "a ticket without a token",
+      "request": {
+        "method": "GET",
+        "path": "/v1/tickets/1",
+        "headers": {}
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "Content-Type": "application/json",
+          "WWW-Authenticate": "Token"
+        },
+        "body": {
+          "detail": "Missing or invalid organisation token."
+        }
+      }
+    }
+  ]
+}
