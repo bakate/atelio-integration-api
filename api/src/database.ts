@@ -18,6 +18,12 @@ export type Connection = Readonly<
   { database: Database; close: () => Promise<void> }
 >;
 
+const LOCAL_DATABASE_URL = "postgres://atelio:atelio@localhost:5433/app";
+
+/** The database the environment names, or the local one. */
+export const databaseUrl = (): string =>
+  Deno.env.get("DATABASE_URL") ?? LOCAL_DATABASE_URL;
+
 export const connect = (url: string): Connection => {
   const client = postgres(url);
   return { database: drizzle(client, { schema }), close: () => client.end() };

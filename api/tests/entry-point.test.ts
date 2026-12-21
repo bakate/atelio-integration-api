@@ -1,8 +1,10 @@
 import { assertEquals } from "@std/assert";
-import { app } from "../src/app.ts";
+import { createSystemUnderTest } from "./entry-point.system.ts";
 
 Deno.test("Given the entry point, when an integration client calls an unknown path, then it answers 404", async () => {
-  const response = await app.request("/unknown");
+  await using system = await createSystemUnderTest();
 
-  assertEquals(response.status, 404);
+  const status = await system.callUnknownPath();
+
+  assertEquals(status, 404);
 });

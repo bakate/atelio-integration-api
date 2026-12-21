@@ -1,5 +1,6 @@
 import { assertEquals } from "@std/assert";
-import { createSystemUnderTest, type NodeName } from "./scope.system.ts";
+import { createSystemUnderTest } from "./scope.system.ts";
+import type { NodeName } from "./site-hierarchy.ts";
 
 type Scenario = Readonly<{
   level: string;

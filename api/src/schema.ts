@@ -39,3 +39,17 @@ export const ticket = pgTable("ticket", {
   updatedAt: time("updated_at").notNull(),
   deletedAt: time("deleted_at"),
 });
+
+export const PERMISSIONS = ["tickets:read"] as const;
+
+export const apiKey = pgTable("api_key", {
+  id: bigint({ mode: "number" }).primaryKey().generatedByDefaultAsIdentity(),
+  integrationClient: text("integration_client").notNull(),
+  keyHash: text("key_hash").notNull(),
+  permissions: text({ enum: PERMISSIONS }).array().notNull(),
+  scopeNodeId: bigint("scope_node_id", { mode: "number" }).notNull().references(
+    () => node.id,
+  ),
+  issuedAt: time("issued_at").notNull().defaultNow(),
+  revokedAt: time("revoked_at"),
+});

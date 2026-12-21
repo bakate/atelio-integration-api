@@ -1,5 +1,5 @@
 import type { Database } from "@atelio/api/database";
-import { node, ticket } from "@atelio/api/schema";
+import { apiKey, node, ticket } from "@atelio/api/schema";
 import { sql } from "drizzle-orm";
 import type { History } from "./generate-history.ts";
 
@@ -13,7 +13,10 @@ const inBatches = <Row>(rows: ReadonlyArray<Row>): ReadonlyArray<Array<Row>> =>
       rows.slice(batch * ROWS_PER_INSERT, (batch + 1) * ROWS_PER_INSERT),
   );
 
-/** Replaces every node and ticket of the database with the history's. */
+/**
+ * Replaces every node and ticket of the database with the history's, and removes every API key: in
+ * another history, the node a key is scoped to can be another place.
+ */
 export const loadHistory = (
   database: Database,
   { nodes, tickets }: History,
@@ -23,7 +26,7 @@ export const loadHistory = (
     await transaction.execute(sql`SET CONSTRAINTS ALL IMMEDIATE`);
     // TRUNCATE, because a DELETE would leave tombstones. No CASCADE: it would silently empty any
     // other table that comes to reference these.
-    await transaction.execute(sql`TRUNCATE ${ticket}, ${node}`);
+    await transaction.execute(sql`TRUNCATE ${apiKey}, ${ticket}, ${node}`);
 
     for (const batch of inBatches(nodes)) {
       await transaction.insert(node).values(batch);
