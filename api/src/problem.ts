@@ -1,7 +1,7 @@
 import type { Context } from "hono";
 
 export type Problem = Readonly<{
-  status: 400 | 401 | 403 | 502 | 504;
+  status: 400 | 401 | 403 | 404 | 502 | 504;
   title: string;
   detail: string;
 }>;
