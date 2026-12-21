@@ -39,6 +39,12 @@ jobs:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
       - run: docker compose up -d --wait
+      # Before pytest, which creates app_test itself when it is missing.
+      - name: Check that app and app_test accept connections
+        run: |
+          for database in app app_test; do
+            docker compose exec -T postgres psql -h 127.0.0.1 -U atelio -d "$database" -c 'SELECT 1'
+          done
       - run: uv sync --locked
       - run: uv run ruff format --check
       - run: uv run ruff check
