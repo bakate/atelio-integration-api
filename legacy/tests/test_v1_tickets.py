@@ -1,17 +1,4 @@
-import pytest
-
 UNKNOWN_TICKET_ID = 0
-
-REFUSED_CREDENTIALS = pytest.mark.parametrize(
-    "authorization",
-    [
-        pytest.param(None, id="no token"),
-        pytest.param("Token unknown", id="unknown token"),
-        pytest.param("Token inconnu-é", id="token outside ASCII"),
-        pytest.param("Token", id="empty token"),
-        pytest.param("Bearer organisation-token", id="another scheme"),
-    ],
-)
 
 
 def test_given_five_tickets_when_a_client_lists_the_first_two_then_it_gets_the_latest_updated(
@@ -21,9 +8,9 @@ def test_given_five_tickets_when_a_client_lists_the_first_two_then_it_gets_the_l
 
     page = system.list_tickets(offset=0, limit=2)
 
-    assert ids_of(page) == [latest.id, second_latest.id]
-    assert page.json()["count"] == 5
-    assert page.json()["next_offset"] == 2
+    assert page.ticket_ids == [latest.id, second_latest.id]
+    assert page.count == 5
+    assert page.next_offset == 2
 
 
 def test_given_five_tickets_when_a_client_lists_the_last_page_then_no_offset_follows(system):
@@ -31,8 +18,16 @@ def test_given_five_tickets_when_a_client_lists_the_last_page_then_no_offset_fol
 
     page = system.list_tickets(offset=4, limit=2)
 
-    assert ids_of(page) == [oldest.id]
-    assert page.json()["next_offset"] is None
+    assert page.ticket_ids == [oldest.id]
+    assert page.next_offset is None
+
+
+def test_given_four_tickets_when_a_client_lists_the_last_two_then_no_offset_follows(system):
+    system.report_tickets(4)
+
+    page = system.list_tickets(offset=2, limit=2)
+
+    assert page.next_offset is None
 
 
 def test_given_many_tickets_when_a_client_gives_no_limit_then_it_gets_fifty(system):
@@ -40,8 +35,8 @@ def test_given_many_tickets_when_a_client_gives_no_limit_then_it_gets_fifty(syst
 
     page = system.list_tickets()
 
-    assert len(ids_of(page)) == 50
-    assert page.json()["next_offset"] == 50
+    assert len(page.ticket_ids) == 50
+    assert page.next_offset == 50
 
 
 def test_given_many_tickets_when_a_client_asks_for_too_many_then_it_gets_two_hundred(system):
@@ -49,8 +44,8 @@ def test_given_many_tickets_when_a_client_asks_for_too_many_then_it_gets_two_hun
 
     page = system.list_tickets(limit=1000)
 
-    assert len(ids_of(page)) == 200
-    assert page.json()["next_offset"] == 200
+    assert len(page.ticket_ids) == 200
+    assert page.next_offset == 200
 
 
 def test_given_tickets_updated_at_the_same_time_when_a_client_lists_them_then_the_newest_is_first(
@@ -60,20 +55,20 @@ def test_given_tickets_updated_at_the_same_time_when_a_client_lists_them_then_th
 
     page = system.list_tickets()
 
-    assert ids_of(page) == [third.id, second.id, first.id]
+    assert page.ticket_ids == [third.id, second.id, first.id]
 
 
-def test_given_a_sync_when_an_unread_ticket_is_updated_then_it_is_lost_and_another_duplicated(
+def test_given_an_unread_ticket_updated_when_a_sync_continues_then_it_is_lost_and_one_duplicated(
     system,
 ):
     latest, last_read, unread, oldest = system.report_tickets(4)
     first_page = system.list_tickets(offset=0, limit=2)
-
     system.take_on(oldest)
 
-    second_page = system.list_tickets(offset=first_page.json()["next_offset"], limit=2)
-    assert ids_of(first_page) == [latest.id, last_read.id]
-    assert ids_of(second_page) == [last_read.id, unread.id]
+    second_page = system.list_tickets(offset=first_page.next_offset, limit=2)
+
+    assert first_page.ticket_ids == [latest.id, last_read.id]
+    assert second_page.ticket_ids == [last_read.id, unread.id]
 
 
 def test_given_a_deleted_ticket_when_a_client_lists_tickets_then_it_has_vanished(system):
@@ -82,54 +77,51 @@ def test_given_a_deleted_ticket_when_a_client_lists_tickets_then_it_has_vanished
 
     page = system.list_tickets()
 
-    assert ids_of(page) == [kept.id]
-    assert page.json()["count"] == 1
+    assert page.ticket_ids == [kept.id]
+    assert page.count == 1
 
 
 def test_given_a_ticket_when_a_client_reads_it_then_it_gets_that_ticket(system):
     _, ticket = system.report_tickets(2)
 
-    response = system.read_through_v1(ticket.id)
+    answer = system.read_through_v1(ticket.id)
 
-    assert response.status_code == 200
-    assert response.json()["id"] == ticket.id
-    assert response.json()["title"] == "Guard rail missing"
-
-
-def test_given_an_unknown_ticket_when_a_client_reads_it_then_it_is_not_found(system):
-    response = system.read_through_v1(UNKNOWN_TICKET_ID)
-
-    assert response.status_code == 404
+    assert answer["id"] == ticket.id
+    assert answer["title"] == ticket.title
 
 
-def test_given_a_deleted_ticket_when_a_client_reads_it_then_it_is_not_found(system):
+def test_given_an_unknown_ticket_when_a_client_reads_it_then_it_is_not_found(system, not_found):
+    answer = system.read_through_v1(UNKNOWN_TICKET_ID)
+
+    assert answer == not_found
+
+
+def test_given_a_deleted_ticket_when_a_client_reads_it_then_it_is_not_found(system, not_found):
     deleted = system.delete(system.report_ticket())
 
-    response = system.read_through_v1(deleted.id)
+    answer = system.read_through_v1(deleted.id)
 
-    assert response.status_code == 404
+    assert answer == not_found
 
 
-@REFUSED_CREDENTIALS
 def test_given_no_valid_organisation_token_when_a_client_lists_tickets_then_it_is_refused(
-    system, authorization
+    system, refused_credential, unauthenticated
 ):
     system.report_ticket()
 
-    response = system.list_tickets(authorization=authorization)
+    answer = system.list_tickets(credential=refused_credential)
 
-    assert response.status_code == 401
+    assert answer == unauthenticated
 
 
-@REFUSED_CREDENTIALS
 def test_given_no_valid_organisation_token_when_a_client_reads_a_ticket_then_it_is_refused(
-    system, authorization
+    system, refused_credential, unauthenticated
 ):
     ticket = system.report_ticket()
 
-    response = system.read_through_v1(ticket.id, authorization=authorization)
+    answer = system.read_through_v1(ticket.id, credential=refused_credential)
 
-    assert response.status_code == 401
+    assert answer == unauthenticated
 
 
 def test_given_tickets_across_the_hierarchy_when_a_client_lists_them_then_it_sees_every_node(
@@ -140,7 +132,7 @@ def test_given_tickets_across_the_hierarchy_when_a_client_lists_them_then_it_see
 
     page = system.list_tickets()
 
-    assert ids_of(page) == [of_site.id, of_organisation.id]
+    assert page.ticket_ids == [of_site.id, of_organisation.id]
 
 
 def test_given_another_organisation_when_a_client_lists_tickets_then_it_sees_only_its_own(system):
@@ -149,7 +141,7 @@ def test_given_another_organisation_when_a_client_lists_tickets_then_it_sees_onl
 
     page = system.list_tickets()
 
-    assert ids_of(page) == [own.id]
+    assert page.ticket_ids == [own.id]
 
 
 def test_given_two_organisations_when_the_other_one_lists_tickets_then_it_sees_only_its_own(
@@ -158,20 +150,16 @@ def test_given_two_organisations_when_the_other_one_lists_tickets_then_it_sees_o
     system.report_ticket()
     of_the_other = system.report_ticket(node=system.add_other_organisation())
 
-    page = system.list_tickets(authorization="Token other-organisation-token")
+    page = system.list_tickets(credential="other organisation's token")
 
-    assert ids_of(page) == [of_the_other.id]
+    assert page.ticket_ids == [of_the_other.id]
 
 
 def test_given_a_ticket_of_another_organisation_when_a_client_reads_it_then_it_is_not_found(
-    system,
+    system, not_found
 ):
     ticket = system.report_ticket(node=system.add_other_organisation())
 
-    response = system.read_through_v1(ticket.id)
+    answer = system.read_through_v1(ticket.id)
 
-    assert response.status_code == 404
-
-
-def ids_of(page):
-    return [ticket["id"] for ticket in page.json()["results"]]
+    assert answer == not_found

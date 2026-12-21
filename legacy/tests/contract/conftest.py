@@ -19,7 +19,7 @@ class SystemUnderTest:
 
     def replay(self, request):
         """Sends a recorded request, and returns the answer in the shape of a recorded one."""
-        response = APIClient(headers=request["headers"]).get(request["path"])
+        response = APIClient(headers=request["headers"]).generic(request["method"], request["path"])
         return {
             "status": response.status_code,
             "headers": {
