@@ -1,6 +1,6 @@
 import { createApp } from "../src/app.ts";
 import { PROBLEM_CONTENT_TYPE } from "../src/problem.ts";
-import type { V1Service } from "../src/v1-proxy.ts";
+import { type V1Service, wakeV1 } from "../src/v1-proxy.ts";
 import { openTestDatabase } from "./test-database.ts";
 import { V1_DOWN } from "./v1-service.ts";
 
@@ -141,6 +141,7 @@ const behindEntryPoint = async (
   const app = createApp(testDatabase.database, v1);
 
   return {
+    startEntryPoint: () => wakeV1(v1),
     callV1: async (
       { method, target, headers, body }: Partial<Call> = {},
     ) => {

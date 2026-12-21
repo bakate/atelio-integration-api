@@ -4,6 +4,7 @@ import { decodeCursor, encodeCursor, type Position } from "./cursor.ts";
 import type { Database } from "./database.ts";
 import { ticket } from "./schema.ts";
 import { isInScope, type Scope } from "./scope.ts";
+import { readSettledTime } from "./settled-time.ts";
 import { presentChange, type Ticket, type Tombstone } from "./tickets.ts";
 import { InstantText } from "./time.ts";
 
@@ -86,23 +87,6 @@ const readRequest = async (
   return withLimit(BEGINNING);
 };
 
-/**
- * The time before which every change is committed, so that none can appear there any more.
- *
- * A change takes its update time from the clock when it is written, so never earlier than the start
- * of its transaction: the oldest transaction still open is the limit. This reader's own is left out.
- */
-const readSettledTime = async (database: Database): Promise<string> => {
-  const [{ settled }] = await database.execute<{ settled: string }>(sql`
-    SELECT LEAST(statement_timestamp(), min(xact_start))::text AS settled
-    FROM pg_stat_activity
-    WHERE datname = current_database()
-      AND backend_type = 'client backend'
-      AND pid <> pg_backend_pid()
-  `);
-  return settled;
-};
-
 const isAfter = ({ updatedAt, id }: Position) =>
   sql`(${ticket.updatedAt}, ${ticket.id}) > (${updatedAt}::timestamptz, ${id}::bigint)`;
 
@@ -122,8 +106,6 @@ export const syncTickets = async (
   if ("error" in request) return request;
   const { after, limit } = request;
 
-  // In this order, as two statements: a transaction that commits in between is seen by the second.
-  // The other way round, its change would be missing from the rows and no longer hold the time back.
   const settled = await readSettledTime(database);
   const rows = await database.select().from(ticket)
     .where(
