@@ -1,0 +1,35 @@
+[project]
+name = "atelio-legacy"
+version = "0.1.0"
+description = "Atelio's v1 API, the legacy Django service"
+requires-python = ">=3.13"
+dependencies = [
+    "dj-database-url>=3",
+    "django>=5.2,<5.3",
+    "djangorestframework>=3.18,<4",
+    "psycopg[binary]>=3.3,<4",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2,<10",
+    "pytest-django>=4.14,<5",
+    "ruff>=0.17.8,<0.18",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "legacy.settings"
+pythonpath = ["."]
+testpaths = ["tests"]
+# Django drops its test database after a run by default; app_test is shared with the v2 tests.
+addopts = "--reuse-db"
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "DJ"]

@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deno:
+    name: Deno (api, generator)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: denoland/setup-deno@v2.0.5
+        with:
+          deno-version: v2.9.x
+      - run: deno ci
+      - run: deno fmt --check
+      - run: deno lint
+      - run: deno check
+      - run: deno test
+
+  python:
+    name: Python (legacy)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: legacy
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: docker compose up -d --wait
+      # Before pytest, which creates app_test itself when it is missing.
+      - name: Check that app and app_test accept connections
+        run: |
+          for database in app app_test; do
+            docker compose exec -T postgres psql -h 127.0.0.1 -U atelio -d "$database" -c 'SELECT 1'
+          done
+      - run: uv sync --locked
+      - run: uv run ruff format --check
+      - run: uv run ruff check
+      - run: uv run pytest
