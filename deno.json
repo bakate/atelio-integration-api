@@ -1,11 +1,11 @@
 {
-  "workspace": ["./api", "./generator"],
+  "workspace": ["./api", "./demo", "./generator"],
   "tasks": {
     "test": "deno test --allow-net --allow-env --allow-run=uv",
     "verify": "deno fmt --check && deno lint && deno check && deno task test"
   },
   "fmt": {
-    "include": ["deno.json", "api/", "generator/"]
+    "include": ["deno.json", "api/", "demo/", "generator/"]
   },
   "lint": {
     // For packages published to JSR; these are not.

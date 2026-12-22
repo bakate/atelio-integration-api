@@ -76,4 +76,21 @@ Every v1 answer says that v1 is deprecated and until when it is served (ADR 0004
 
 `deno task keys rotate <key id>` replaces a key, keeping its permissions and scope; `deno task keys revoke <key id>` stops it for good (ADR 0003).
 
+## The demonstration: `demo-sync`
+
+With v1 and the entry point running as above, `demo-sync` syncs the Dairy division through v1, then through v2. Between the first pages of each sync, a writer takes on, resolves or closes tickets and deletes recent ones: the same writes, from the same seed, both times. It then compares what each sync collected with the database. It **replaces every node, ticket and API key of the database it writes to**, which must be the entry point's:
+
+```bash
+cd demo
+ORGANISATION_TOKEN=local-token deno task demo-sync http://localhost:8000      # seed 42; another: ... 7
+```
+
+```text
+                              pages  collected  lost  duplicated  ghost
+v1, offset, latest first         52       2572    23           7     10
+v2, cursor, with tombstones      28       2701     0           0      0
+```
+
+A ticket is **lost** when the sync never returned it, **duplicated** when it returned the same version twice (a newer version is not a duplicate), and a **ghost** when it was deleted but the copy still holds it. The same seed gives the same counts; the command fails if v2 counts any.
+
 `app_test` is created with the volume, on the first start. To start again from empty databases: `docker compose down -v`.
