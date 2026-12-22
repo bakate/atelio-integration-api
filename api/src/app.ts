@@ -1,10 +1,12 @@
 import { Hono } from "hono";
+import { etag } from "hono/etag";
 import { createMiddleware } from "hono/factory";
 import { authenticate, authorize, type Permission } from "./api-keys.ts";
 import type { Database } from "./database.ts";
 import { answerProblem } from "./problem.ts";
 import type { Scope } from "./scope.ts";
 import { syncTickets } from "./ticket-sync.ts";
+import { readTicket, TicketId } from "./tickets.ts";
 import { serveV1, type V1Service } from "./v1-proxy.ts";
 
 type Authorized = { Variables: { scope: Scope } };
@@ -63,5 +65,29 @@ export const createApp = (database: Database, v1: V1Service) =>
             detail: result.error,
           })
           : context.json(result.page);
+      },
+    )
+    .get(
+      "/v2/tickets/:id",
+      requirePermission(database, "tickets:read"),
+      // The body holds `updated_at`, which a trigger moves on every change (ADR 0007).
+      etag(),
+      async (context) => {
+        const id = TicketId.safeParse(context.req.param("id"));
+        const found = id.success
+          ? await readTicket(database, {
+            scope: context.var.scope,
+            id: id.data,
+          })
+          : undefined;
+        if (!found) {
+          // Unknown and outside the scope answer alike, so a key cannot learn that a ticket exists.
+          return answerProblem(context, {
+            status: 404,
+            title: "Unknown ticket",
+            detail: "No ticket has this id in the scope of the API key.",
+          });
+        }
+        return context.json(found, "deleted_at" in found ? 410 : 200);
       },
     );

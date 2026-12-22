@@ -1,4 +1,8 @@
-import type { ticket } from "./schema.ts";
+import { and, eq } from "drizzle-orm";
+import { z } from "zod";
+import type { Database } from "./database.ts";
+import { ticket } from "./schema.ts";
+import { isInScope, type Scope } from "./scope.ts";
 import { isoTime } from "./time.ts";
 
 type StoredTicket = typeof ticket.$inferSelect;
@@ -30,3 +34,15 @@ export const presentChange = (row: StoredTicket): Ticket | Tombstone =>
       updated_at: isoTime(row.updatedAt),
     }
     : { id: row.id, deleted_at: isoTime(row.deletedAt) };
+
+export const TicketId = z.string().regex(/^[1-9]\d*$/).transform(Number)
+  .pipe(z.int());
+
+export const readTicket = async (
+  database: Database,
+  { scope, id }: Readonly<{ scope: Scope; id: number }>,
+): Promise<Ticket | Tombstone | undefined> => {
+  const [row] = await database.select().from(ticket)
+    .where(and(eq(ticket.id, id), isInScope(scope)));
+  return row && presentChange(row);
+};

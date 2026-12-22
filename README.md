@@ -66,6 +66,12 @@ curl -i -H 'Authorization: Token local-token' 'http://localhost:8000/v1/tickets?
 
 Each page returns the tickets and tombstones changed since the previous one, oldest change first, with a `next_cursor`. Send it back as `?cursor=<next_cursor>` while `has_more` is true, then keep it: the next sync starts from it. `?updated_after=2026-12-01T00:00:00Z` starts a sync from a date instead of the beginning (ADR 0005).
 
+To read one ticket, use its `id`. Send the `ETag` of the response back in `If-None-Match`: the answer is 304, without a body, while the ticket has not changed. A deleted ticket answers 410 with its tombstone; one outside the key's scope answers 404, as if it did not exist.
+
+```bash
+curl -i -H "Authorization: Bearer <API key>" http://localhost:8000/v2/tickets/<id>
+```
+
 Every v1 answer says that v1 is deprecated and until when it is served (ADR 0004). When v1 does not answer, the entry point does: 502 if it is down, 504 after 90 seconds.
 
 `deno task keys rotate <key id>` replaces a key, keeping its permissions and scope; `deno task keys revoke <key id>` stops it for good (ADR 0003).
