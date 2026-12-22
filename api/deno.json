@@ -5,7 +5,8 @@
     "./api-keys": "./src/api-keys.ts",
     "./database": "./src/database.ts",
     "./schema": "./src/schema.ts",
-    "./testing": "./tests/test-database.ts"
+    "./testing": "./tests/test-database.ts",
+    "./testing/v1": "./tests/legacy-v1.ts"
   },
   "tasks": {
     "dev": "deno run --watch --allow-net --allow-env src/main.ts",

@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   deno:
-    name: Deno (api, generator)
+    name: Deno (api, demo, generator)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

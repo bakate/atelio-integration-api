@@ -1,6 +1,10 @@
 {
   "name": "@atelio/generator",
-  "exports": "./src/generate-history.ts",
+  "exports": {
+    ".": "./src/generate-history.ts",
+    "./load-history": "./src/load-history.ts",
+    "./random": "./src/random.ts"
+  },
   "imports": {
     "@std/assert": "jsr:@std/assert@^1.0.19",
     "drizzle-orm": "npm:drizzle-orm@^0.45.4"

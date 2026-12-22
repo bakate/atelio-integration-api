@@ -55,6 +55,13 @@
           "npm:zod@4"
         ]
       },
+      "demo": {
+        "dependencies": [
+          "jsr:@std/assert@^1.0.19",
+          "npm:drizzle-orm@~0.45.4",
+          "npm:zod@4"
+        ]
+      },
       "generator": {
         "dependencies": [
           "jsr:@std/assert@^1.0.19",

@@ -1,0 +1,12 @@
+{
+  "name": "@atelio/demo",
+  "exports": "./src/demo-sync.ts",
+  "tasks": {
+    "demo-sync": "deno run --allow-net --allow-env src/main.ts"
+  },
+  "imports": {
+    "@std/assert": "jsr:@std/assert@^1.0.19",
+    "drizzle-orm": "npm:drizzle-orm@^0.45.4",
+    "zod": "npm:zod@^4.0.0"
+  }
+}

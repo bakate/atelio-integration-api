@@ -2,12 +2,13 @@
 
 `atelio-integration-api` is a portfolio project: the public integration API of Atelio, a fictional Lean shop-floor platform. Start with `README.md` for the problem and the metrics, then the milestone's spec, issue #14 (`gh issue view 14`), for its scope, the plan and the cut rule. `GLOSSARY.md` settles the words and `docs/adr/` the decisions already recorded. When an issue is ambiguous or time runs short, decide from the spec.
 
-The repo holds three projects, each with its runtime's native tooling (ADR 0001):
+The repo holds four projects, each with its runtime's native tooling (ADR 0001):
 
 ```text
 legacy/      Django + DRF, the v1 API (uv project). Deliberately dated: offset pagination, one global token.
 api/         Deno + Hono + Drizzle, the v2 API and the single entry point: serves /v2, proxies /v1 to legacy.
 generator/   Deno, the deterministic, seeded generator of synthetic organisations, sites and tickets.
+demo/        Deno, demo-sync: the same sync through v1 and v2 under a concurrent writer, compared with the database.
 docs/        GLOSSARY.md, ADRs, Domain Storytelling and Event Storming artifacts.
 ```
 
