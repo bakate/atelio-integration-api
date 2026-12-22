@@ -10,9 +10,9 @@
 | :----------------------------------------------- | :------ | :----------------------------------------------------------- |
 | Integrations broken per release                  | → 0     | The v1 contract tests replay v1's answers through the proxy on every change |
 | Lost, duplicated and ghost tickets in a sync     | → 0     | 23, 7 and 10 on v1; 0, 0 and 0 on v2, below                  |
-| Share of traffic on v2                           | Up      | Not measured yet (#12)                                       |
+| Share of traffic on v2                           | Up      | 35 % of the calls of the production `demo-sync`: 28 of 80 |
 | Time to a new integrator's first successful call | Down    | An interactive reference and a migration guide               |
-| p95 of an incremental sync                       | Tracked | Not measured yet (#12)                                       |
+| p95 of an incremental sync                       | Tracked | 26.9 s for its v2 sync: 28 pages, a writer between them |
 
 ## The demonstration, in 30 seconds
 
@@ -220,5 +220,11 @@ The two metrics, as Honeycomb queries:
 | :----- | :---- |
 | Share of traffic on v2 | Calculated field `v2_share`: `IF(EQUALS($atelio.api_version, "v2"), 1, 0)`. Visualize `AVG(v2_share)`, where `atelio.api_version` exists |
 | p95 of an incremental sync | Visualize `P95(atelio.sync.duration_ms)`, where `http.route = /v2/tickets`. Only the last page of a sync records it, timed from the first page |
+
+The two figures of the metrics table, at the top, come from the production `demo-sync` of 23 December 2026. Those queries on that run, with the calls counted by API version:
+
+![Share of traffic on v2: 0.35](docs/honeycomb/share-of-traffic-on-v2.png)
+![p95 of an incremental sync: 26,895 ms](docs/honeycomb/p95-of-an-incremental-sync.png)
+![Calls by API version: 52 on v1, 28 on v2](docs/honeycomb/calls-by-api-version.png)
 
 To trace a local run, start the entry point with `HONEYCOMB_API_KEY=<key> api/serve.sh` instead of `deno task dev`.
