@@ -12,7 +12,18 @@ export type Position = Readonly<{ updatedAt: string; id: number }>;
 // Enough to notice an edited or truncated cursor. It is not a signature: see ADR 0005.
 const CHECKSUM_LENGTH = 16;
 
-const Content = z.tuple([z.int(), InstantText, z.int()]);
+// The start of the sync comes last and is optional, so the cursors issued without one still read.
+const Content = z.tuple([
+  z.int(),
+  InstantText,
+  z.int(),
+  InstantText.transform((text) => Temporal.Instant.from(text)).optional(),
+]);
+
+export type CursorContent = Readonly<{
+  position: Position;
+  syncStartedAt?: Temporal.Instant;
+}>;
 
 const checksum = async (content: string): Promise<string> =>
   encodeHex(
@@ -22,16 +33,21 @@ const checksum = async (content: string): Promise<string> =>
 /** Writes a position as the opaque text a client sends back, tied to the scope it was read in. */
 export const encodeCursor = async (
   { nodeId }: Scope,
-  { updatedAt, id }: Position,
+  { position: { updatedAt, id }, syncStartedAt }: CursorContent,
 ): Promise<string> => {
   const content = encodeBase64Url(
-    JSON.stringify([nodeId, isoTime(updatedAt), id]),
+    JSON.stringify([
+      nodeId,
+      isoTime(updatedAt),
+      id,
+      ...(syncStartedAt ? [syncStartedAt.toString()] : []),
+    ]),
   );
   return `${content}.${await checksum(content)}`;
 };
 
 export type DecodedCursor =
-  | Readonly<{ outcome: "read"; position: Position }>
+  | Readonly<{ outcome: "read" } & CursorContent>
   | Readonly<{ outcome: "malformed" | "from another scope" }>;
 
 const parseContent = (content: string) => {
@@ -54,8 +70,8 @@ export const decodeCursor = async (
   const parsed = parseContent(content);
   if (!parsed) return { outcome: "malformed" };
 
-  const [nodeId, updatedAt, id] = parsed;
+  const [nodeId, updatedAt, id, syncStartedAt] = parsed;
   return nodeId === scope.nodeId
-    ? { outcome: "read", position: { updatedAt, id } }
+    ? { outcome: "read", position: { updatedAt, id }, syncStartedAt }
     : { outcome: "from another scope" };
 };

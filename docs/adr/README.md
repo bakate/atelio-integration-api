@@ -12,3 +12,4 @@
 | [0008](0008-no-ports-while-v2-only-reads.md) | No hexagonal architecture while v2 only reads tickets | Accepted |
 | [0009](0009-entry-point-on-render.md) | The entry point on Render, beside v1 | Accepted |
 | [0010](0010-reference-written-beside-the-routes.md) | An OpenAPI description written beside the routes, rendered by Scalar | Accepted |
+| [0011](0011-tracing-with-deno-opentelemetry.md) | Tracing with Deno's OpenTelemetry, a sync timed by its cursor | Accepted |

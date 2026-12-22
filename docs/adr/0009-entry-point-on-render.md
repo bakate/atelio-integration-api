@@ -32,4 +32,4 @@ Render has no Deno runtime, but runs a Docker image on its free plan. A free ser
 
 - Real integration clients, who cannot wait a minute: a paid plan that does not sleep, on Render or elsewhere.
 - A host with a free plan that runs Deno without sleeping.
-- Terraform, from Neon to Render, once there is more to wire than two services and a database, such as Grafana Cloud for the tracing (#12).
+- Terraform, from Neon to Render, once there is more to wire than two services and a database, such as Honeycomb for the tracing (ADR 0011).

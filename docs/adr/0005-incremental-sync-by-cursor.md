@@ -22,7 +22,7 @@ The modeling left questions open ([hot spots](../modeling/hot-spots.md) HS1 to H
 
 **`GET /v2/tickets` returns changes, oldest first, by `(updated_at, id)`.** `updated_after` starts a sync strictly after a time; without it, the sync starts from the beginning. `cursor` continues one. `limit` sets the page size: 50 by default, 200 at most, as in v1.
 
-**A cursor is a position, not a count.** It holds the update time and the id of the last change read, and the next page is what comes after. Rows moving elsewhere in the list cannot shift it. A ticket that changes gets a later update time, so it moves ahead of the cursor, never behind it: it is still to be read, in its newer version. The id settles the order of tickets changed at the same time.
+**A cursor is a position, not a count.** It holds the update time and the id of the last change read, and the next page is what comes after. While a sync goes on, it also holds when the sync started, to time it (ADR 0011). Rows moving elsewhere in the list cannot shift it. A ticket that changes gets a later update time, so it moves ahead of the cursor, never behind it: it is still to be read, in its newer version. The id settles the order of tickets changed at the same time.
 
 **The promise is: no lost ticket, and never the same ticket version twice.** It is not "each ticket once": a ticket changed during the sync may come back in its newer version, so clients upsert by `id`.
 

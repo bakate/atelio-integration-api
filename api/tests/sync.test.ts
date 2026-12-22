@@ -223,22 +223,32 @@ Deno.test("Given a time finer than a ticket's, when a sync starts from it, then 
   assertEquals(collected, ["Dairy: reported"]);
 });
 
-Deno.test("Given a cursor with any one character changed, when a sync continues from it, then it answers 400 with a readable error", async () => {
-  await using system = await createSystemUnderTest();
-  await system.reportTicketOn("Dairy > Site A");
-  const page = await system.startSync("Dairy");
+const CURSORS_TO_CHANGE = {
+  "the last page": ["Dairy > Site A"],
+  "a page with more to come": ["Dairy", "Dairy > Site A", "Dairy > Site B"],
+} as const;
 
-  for (const position of page.cursor.split("").keys()) {
-    const replacement = page.cursor[position] === "A" ? "B" : "A";
-    const cursor = page.cursor.slice(0, position) + replacement +
-      page.cursor.slice(position + 1);
+for (const [page, tickets] of Object.entries(CURSORS_TO_CHANGE)) {
+  Deno.test(`Given the cursor of ${page}, with any one character changed, when a sync continues from it, then it answers 400 with a readable error`, async () => {
+    await using system = await createSystemUnderTest();
+    for (const ticket of tickets) await system.reportTicketOn(ticket);
+    const firstPage = await system.startSync("Dairy");
 
-    const { status, error } = await system.continueSync({ ...page, cursor });
+    for (const position of firstPage.cursor.split("").keys()) {
+      const replacement = firstPage.cursor[position] === "A" ? "B" : "A";
+      const cursor = firstPage.cursor.slice(0, position) + replacement +
+        firstPage.cursor.slice(position + 1);
 
-    assertEquals(status, 400, `character ${position} changed`);
-    assertStringIncludes(error, "next_cursor");
-  }
-});
+      const { status, error } = await system.continueSync({
+        ...firstPage,
+        cursor,
+      });
+
+      assertEquals(status, 400, `character ${position} changed`);
+      assertStringIncludes(error, "next_cursor");
+    }
+  });
+}
 
 for (const cursor of ["", "2", "not a cursor", "e30.e30", "."]) {
   Deno.test(`Given the malformed cursor "${cursor}", when a sync continues from it, then it answers 400 with a readable error`, async () => {
