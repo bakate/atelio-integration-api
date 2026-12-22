@@ -21,11 +21,9 @@ type Page = Readonly<{
   key: string;
   status: number;
   changes: ReadonlyArray<Change>;
-  /** Each change told by the node its ticket is on: "Site D: reported", "Site D: deleted". */
   collected: ReadonlyArray<string>;
   hasMore: boolean;
   cursor: string;
-  /** What an error tells the data team. */
   error: string;
 }>;
 
@@ -70,7 +68,6 @@ const createSystemOn = async (testDatabase: TestDatabase) => {
     deleteTicketOn,
     leaveTombstoneOn,
     takeOnTicketOn: (name: NodeName) => takeOnTicketOn(database, name),
-    /** Reads the first page of a sync, of two changes unless told otherwise. */
     startSync: async (scope: NodeName, start: Start = {}): Promise<Page> => {
       const issued = await issueApiKey(database, {
         integrationClient: "BI",
@@ -80,9 +77,7 @@ const createSystemOn = async (testDatabase: TestDatabase) => {
       assertExists(issued);
       return requestPage(issued.key, { limit: "2", ...start });
     },
-    /** Reads one more page, from the cursor of the one before. */
     continueSync,
-    /** Reads every page left, and tells all that they returned. */
     followToEnd: async (page: Page): Promise<Page> => {
       const collected: Array<string> = [];
       let latest = page;
@@ -100,7 +95,6 @@ const createSystemOn = async (testDatabase: TestDatabase) => {
 export const createSystemUnderTest = async () =>
   createSystemOn(await openTestDatabase());
 
-/** The same system, where a change can stay uncommitted while others are made and read. */
 export const createConcurrentSystemUnderTest = async () => {
   const testDatabase = await openSharedTestDatabase();
   return {

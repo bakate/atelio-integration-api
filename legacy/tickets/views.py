@@ -6,10 +6,7 @@ from tickets.serializers import TicketSerializer
 
 
 class VisibleTickets:
-    """The tickets of every node of the organisation whose token the request carries.
-
-    v1 never mentions a deleted ticket: its tombstone is for v2.
-    """
+    """v1 never mentions a deleted ticket: its tombstone is for v2."""
 
     serializer_class = TicketSerializer
 

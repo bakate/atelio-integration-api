@@ -12,7 +12,6 @@ export type TestDatabase =
   & Readonly<{ database: Database }>
   & AsyncDisposable;
 
-/** Opens a transaction of the test database, undone when the scenario ends. */
 export const openTestDatabase = async (): Promise<TestDatabase> => {
   const { database, close } = connect(TEST_DATABASE_URL);
   const opened = Promise.withResolvers<Database>();
@@ -46,10 +45,7 @@ export type SharedTestDatabase =
   & TestDatabase
   & Readonly<{ openTransaction: () => Promise<OpenTransaction> }>;
 
-/**
- * Opens the test database to several transactions at once, for a scenario about when each commits.
- * Its rows are committed, then emptied when the scenario ends.
- */
+// Its rows are committed, so that several transactions see them, then emptied when the scenario ends.
 export const openSharedTestDatabase = async (): Promise<SharedTestDatabase> => {
   const { database, close } = connect(TEST_DATABASE_URL);
   const commits: Array<() => Promise<void>> = [];

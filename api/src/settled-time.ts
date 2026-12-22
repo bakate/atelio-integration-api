@@ -6,8 +6,6 @@ import { ticket } from "./schema.ts";
 // without the privileges of pg_read_all_stats: their xact_start reads as NULL, and min() skips it.
 
 /**
- * The time before which every change is committed, so that none can appear there any more.
- *
  * A change takes its update time from the clock when it is written, so never earlier than the start
  * of its transaction: the oldest transaction still open is the limit. This reader's own is left out.
  *

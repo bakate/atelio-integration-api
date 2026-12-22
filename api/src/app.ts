@@ -24,10 +24,7 @@ type Authorized = { Variables: { scope: Scope } };
 
 const BEARER_CREDENTIAL = /^Bearer +(\S+)$/i;
 
-/**
- * Authenticates the API key, then authorizes it. The handler receives the scope and not the key, so
- * it cannot query a branch without having asked for a permission.
- */
+// The handler receives the scope and not the key, so it cannot query a branch without a permission.
 const requirePermission = (database: Database, permission: Permission) =>
   createMiddleware<Authorized>(async (context, next) => {
     const [, key] =
@@ -47,7 +44,6 @@ const requirePermission = (database: Database, permission: Permission) =>
     await next();
   });
 
-/** The entry point of the integration API. */
 export const createApp = (database: Database, v1: V1Service) =>
   new Hono()
     .use("/v1/*", traceRequest("v1"))
@@ -59,11 +55,10 @@ export const createApp = (database: Database, v1: V1Service) =>
       "/v2/tickets",
       requirePermission(database, "tickets:read"),
       async (context) => {
-        const result = await syncTickets(
-          database,
-          context.var.scope,
-          context.req.query(),
-        );
+        const result = await syncTickets(database, {
+          scope: context.var.scope,
+          query: context.req.query(),
+        });
         if ("error" in result) {
           return answerProblem(
             context,

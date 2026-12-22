@@ -30,7 +30,6 @@ export const createSystemUnderTest = async () => {
   return {
     reportTicketOnEveryNode,
     leaveTombstoneOn,
-    /** Tells the tickets and tombstones of a scope by the node each is on. */
     selectScope: async (
       name: NodeName | "Unknown",
     ): Promise<ReadonlyArray<string>> => {

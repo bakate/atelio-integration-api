@@ -15,11 +15,10 @@ const parseInstant = (text: string): Temporal.Instant | undefined => {
   }
 };
 
-/** Writes a time read from PostgreSQL in ISO 8601, in UTC. */
 export const isoTime = (time: string): string =>
   Temporal.Instant.from(time).toString();
 
-/** An ISO 8601 time with its offset, brought to UTC and to the microseconds PostgreSQL keeps. */
+// Brought to the microseconds PostgreSQL keeps, so a time compares as it is stored.
 export const InstantText = z.string().transform((text, context) => {
   const instant = parseInstant(text);
   if (!instant) {

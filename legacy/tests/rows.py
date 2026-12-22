@@ -1,5 +1,3 @@
-"""The rows the suites start from. Each suite has its own system, in its own conftest.py."""
-
 from datetime import UTC, datetime
 
 from tickets.models import Node, Ticket

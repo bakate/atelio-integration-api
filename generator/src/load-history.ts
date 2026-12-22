@@ -13,10 +13,7 @@ const inBatches = <Row>(rows: ReadonlyArray<Row>): ReadonlyArray<Array<Row>> =>
       rows.slice(batch * ROWS_PER_INSERT, (batch + 1) * ROWS_PER_INSERT),
   );
 
-/**
- * Replaces every node and ticket of the database with the history's, and removes every API key: in
- * another history, the node a key is scoped to can be another place.
- */
+// Removes every API key too: in another history, the node a key is scoped to can be another place.
 export const loadHistory = (
   database: Database,
   { nodes, tickets }: History,

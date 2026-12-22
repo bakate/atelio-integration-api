@@ -42,11 +42,6 @@ REFUSALS = {401: UNAUTHENTICATED, 404: NOT_FOUND}
 
 
 class SystemUnderTest:
-    """v1 as a client calls it, over an organisation whose tickets change.
-
-    A call to v1 returns what the client gets, or the refusal.
-    """
-
     def __init__(self):
         self._organisation = insert_node(1, "organisation")
 
@@ -62,7 +57,6 @@ class SystemUnderTest:
         return insert_ticket(node or self._organisation)
 
     def report_tickets(self, count):
-        """Reports tickets one after the other, and returns them latest first."""
         reported = [
             insert_ticket(
                 self._organisation,

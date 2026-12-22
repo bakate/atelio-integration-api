@@ -14,7 +14,6 @@ const PRIVILEGES_TO_WRITE_TICKETS = {
 
 export type PrivilegesToWriteTickets = keyof typeof PRIVILEGES_TO_WRITE_TICKETS;
 
-/** PostgreSQL roles, created in the scenario's transaction, so undone with it. */
 export const createSystemUnderTest = async () => {
   const testDatabase = await openTestDatabase();
   const { database } = testDatabase;
@@ -43,7 +42,6 @@ export const createSystemUnderTest = async () => {
         sql`GRANT pg_read_all_stats TO ${await createRole(role)}`,
       );
     },
-    /** v2's refusal to start, or undefined once it starts. */
     startV2As: async (role: PostgresRole): Promise<string | undefined> => {
       await database.execute(sql`SET LOCAL ROLE ${await createRole(role)}`);
       try {

@@ -12,12 +12,11 @@ export const createRandom = (seed: number): Random => {
   };
 };
 
-/** An integer between two bounds, both included. */
+// Both bounds included.
 export const integerBetween = (
   random: Random,
-  minimum: number,
-  maximum: number,
+  { minimum, maximum }: Readonly<{ minimum: number; maximum: number }>,
 ): number => minimum + Math.floor(random() * (maximum - minimum + 1));
 
 export const pick = <Item>(random: Random, items: ReadonlyArray<Item>): Item =>
-  items[integerBetween(random, 0, items.length - 1)];
+  items[integerBetween(random, { minimum: 0, maximum: items.length - 1 })];

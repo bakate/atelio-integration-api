@@ -55,22 +55,22 @@ const isoTime = (epochMilliseconds: number): string =>
   Temporal.Instant.fromEpochMilliseconds(epochMilliseconds)
     .toString({ smallestUnit: "millisecond" });
 
-/** The change that follows in the ticket's life cycle, or null once the ticket is closed. */
 const nextChange = (random: Random, { state, at }: Change): Change | null => {
   switch (state) {
     case "reported":
       return {
         state: "taken_on",
-        at: at + integerBetween(random, HOUR, 4 * DAY),
+        at: at + integerBetween(random, { minimum: HOUR, maximum: 4 * DAY }),
       };
     case "taken_on":
       return {
         state: "resolved",
-        at: at + integerBetween(random, DAY, 20 * DAY),
+        at: at + integerBetween(random, { minimum: DAY, maximum: 20 * DAY }),
       };
     case "resolved": {
       const refuted = random() < REFUTED_SHARE;
-      const verifiedAt = at + integerBetween(random, 3 * DAY, 20 * DAY);
+      const verifiedAt = at +
+        integerBetween(random, { minimum: 3 * DAY, maximum: 20 * DAY });
       return { state: refuted ? "taken_on" : "closed", at: verifiedAt };
     }
     case "closed":
@@ -78,11 +78,9 @@ const nextChange = (random: Random, { state, at }: Change): Change | null => {
   }
 };
 
-/** Follows a ticket through its life cycle and returns its latest change before a given time. */
 const latestChangeBefore = (
   random: Random,
-  reportedAt: number,
-  end: number,
+  { reportedAt, end }: Readonly<{ reportedAt: number; end: number }>,
 ): Change => {
   let latest: Change = { state: "reported", at: reportedAt };
   let next = nextChange(random, latest);
@@ -95,20 +93,21 @@ const latestChangeBefore = (
 
 const generateTicket = (
   random: Random,
-  siteNodes: ReadonlyArray<Node>,
-  dayStart: number,
+  { siteNodes, dayStart }: Readonly<
+    { siteNodes: ReadonlyArray<Node>; dayStart: number }
+  >,
 ): Omit<Ticket, "id"> => {
   const lines = siteNodes.filter((node) => node.level === "line");
   const node = pick(random, random() < LINE_SHARE ? lines : siteNodes);
-  const reportedAt = dayStart + integerBetween(random, 0, DAY - 1);
+  const reportedAt = dayStart +
+    integerBetween(random, { minimum: 0, maximum: DAY - 1 });
   const deletedAt = random() < DELETED_SHARE
-    ? integerBetween(random, reportedAt + 1, HISTORY_END)
+    ? integerBetween(random, { minimum: reportedAt + 1, maximum: HISTORY_END })
     : null;
-  const latest = latestChangeBefore(
-    random,
+  const latest = latestChangeBefore(random, {
     reportedAt,
-    deletedAt ?? HISTORY_END,
-  );
+    end: deletedAt ?? HISTORY_END,
+  });
 
   return {
     nodeId: node.id,
@@ -137,9 +136,12 @@ export const generateTickets = (
       branches.flatMap((siteNodes) =>
         Array.from(
           {
-            length: integerBetween(random, 0, MAXIMUM_TICKETS_PER_SITE_AND_DAY),
+            length: integerBetween(random, {
+              minimum: 0,
+              maximum: MAXIMUM_TICKETS_PER_SITE_AND_DAY,
+            }),
           },
-          () => generateTicket(random, siteNodes, dayStart),
+          () => generateTicket(random, { siteNodes, dayStart }),
         )
       )
     )

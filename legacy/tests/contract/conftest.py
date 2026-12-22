@@ -11,14 +11,11 @@ CONTRACT = json.loads(Path(__file__).with_name("v1-tickets.json").read_text())
 
 
 class SystemUnderTest:
-    """v1 over the nodes and tickets the contract was recorded with."""
-
     def __init__(self):
         Node.objects.bulk_create(Node(**node) for node in CONTRACT["given"]["nodes"])
         Ticket.objects.bulk_create(Ticket(**ticket) for ticket in CONTRACT["given"]["tickets"])
 
     def replay(self, request):
-        """Sends a recorded request, and returns the answer in the shape of a recorded one."""
         response = APIClient(headers=request["headers"]).generic(request["method"], request["path"])
         return {
             "status": response.status_code,

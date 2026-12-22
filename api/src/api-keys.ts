@@ -6,7 +6,7 @@ import type { Scope } from "./scope.ts";
 
 export type Permission = (typeof PERMISSIONS)[number];
 
-/** What an integration client may do, and on which branch. It never holds the key. */
+/** Never holds the key: the database keeps only its hash. */
 export type ApiKey = Readonly<{
   id: number;
   integrationClient: string;
@@ -35,7 +35,6 @@ const hashKey = async (key: string): Promise<string> =>
 
 const isActive = isNull(apiKey.revokedAt);
 
-/** Issues a key, or nothing when the scope's node is unknown. */
 export const issueApiKey = async (
   database: Database,
   { integrationClient, permissions, scopeNodeId }: ApiKeyRequest,
@@ -55,7 +54,6 @@ export const issueApiKey = async (
   return { id: issued.id, key };
 };
 
-/** Replaces a key, keeping its permissions and scope, or nothing when it is unknown or revoked. */
 export const rotateApiKey = async (
   database: Database,
   id: number,
@@ -68,7 +66,6 @@ export const rotateApiKey = async (
   return rotated && { id: rotated.id, key };
 };
 
-/** Revokes a key for good. Tells whether there was one to revoke. */
 export const revokeApiKey = async (
   database: Database,
   id: number,
@@ -80,7 +77,6 @@ export const revokeApiKey = async (
   return revoked.length > 0;
 };
 
-/** Says who calls: the API key a credential stands for, unless it is unknown or revoked. */
 export const authenticate = async (
   database: Database,
   key: string,
@@ -97,7 +93,6 @@ export const authenticate = async (
   return found;
 };
 
-/** Says where an API key holds a permission: its scope, or nowhere. */
 export const authorize = (
   { permissions, scopeNodeId }: ApiKey,
   permission: Permission,
