@@ -10,7 +10,7 @@
   },
   "tasks": {
     "dev": "deno run --watch --allow-net --allow-env src/main.ts",
-    "keys": "deno run --allow-net --allow-env src/admin.ts"
+    "keys": "deno run --allow-net --allow-env --deny-sys=homedir src/admin.ts"
   },
   "imports": {
     "@scalar/hono-api-reference": "npm:@scalar/hono-api-reference@^0.12.34",
