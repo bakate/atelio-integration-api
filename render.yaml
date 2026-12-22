@@ -18,6 +18,9 @@ services:
       # Its public URL: a free service receives no private network traffic.
       - key: V1_URL
         sync: false
+      # Optional: without it, nothing is traced or sent (ADR 0011).
+      - key: HONEYCOMB_API_KEY
+        sync: false
   - type: web
     name: atelio-v1
     runtime: python

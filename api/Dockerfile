@@ -6,4 +6,4 @@ COPY --chown=deno:deno . .
 USER deno
 RUN deno install --frozen && deno cache api/src/main.ts
 
-CMD ["deno", "run", "--allow-net", "--allow-env", "api/src/main.ts"]
+CMD ["api/serve.sh"]

@@ -30,7 +30,9 @@ export type SyncPage = Readonly<{
 
 type Invalid = Readonly<{ error: string }>;
 
-type SyncRequest = Readonly<{ after: Position; limit: number }>;
+type SyncRequest = Readonly<
+  { after: Position; limit: number; syncStartedAt: Temporal.Instant }
+>;
 
 // The same as v1's, so that a client that migrates keeps its page size.
 export const DEFAULT_LIMIT = 50;
@@ -74,10 +76,10 @@ const readRequest = async (
   if (!parsedLimit.success) {
     return { error: SYNC_REQUEST_ERRORS.limit };
   }
-  const withLimit = (after: Position): SyncRequest => ({
-    after,
-    limit: parsedLimit.data,
-  });
+  const requestFrom = (
+    after: Position,
+    syncStartedAt = Temporal.Now.instant(),
+  ): SyncRequest => ({ after, limit: parsedLimit.data, syncStartedAt });
 
   if (cursor !== undefined && updated_after !== undefined) {
     return { error: SYNC_REQUEST_ERRORS["cursor and updated_after"] };
@@ -85,24 +87,24 @@ const readRequest = async (
   if (cursor !== undefined) {
     const decoded = await decodeCursor(scope, cursor);
     return decoded.outcome === "read"
-      ? withLimit(decoded.position)
+      ? requestFrom(decoded.position, decoded.syncStartedAt)
       : { error: CURSOR_ERRORS[decoded.outcome] };
   }
   if (updated_after !== undefined) {
     const start = InstantText.safeParse(updated_after);
     return start.success
-      ? withLimit(startAfter(start.data))
+      ? requestFrom(startAfter(start.data))
       : { error: SYNC_REQUEST_ERRORS.updated_after };
   }
-  return withLimit(BEGINNING);
+  return requestFrom(BEGINNING);
 };
 
 const isAfter = ({ updatedAt, id }: Position) =>
   sql`(${ticket.updatedAt}, ${ticket.id}) > (${updatedAt}::timestamptz, ${id}::bigint)`;
 
 /**
- * Reads the next page of a scope's changes, each ticket or tombstone in its latest version, or tells
- * the client what to correct in its query.
+ * Reads the next page of a scope's changes, each ticket or tombstone in its latest version, and how
+ * long the sync took once that page ends it, or tells the client what to correct in its query.
  *
  * Never call it in a REPEATABLE READ or SERIALIZABLE transaction: its two reads would share one
  * snapshot, and a change committed between them would be lost (ADR 0005).
@@ -111,10 +113,12 @@ export const syncTickets = async (
   database: Database,
   scope: Scope,
   query: SyncQuery,
-): Promise<Readonly<{ page: SyncPage }> | Invalid> => {
+): Promise<
+  Readonly<{ page: SyncPage; syncDuration?: Temporal.Duration }> | Invalid
+> => {
   const request = await readRequest(scope, query);
   if ("error" in request) return request;
-  const { after, limit } = request;
+  const { after, limit, syncStartedAt } = request;
 
   const settled = await readSettledTime(database);
   const rows = await database.select().from(ticket)
@@ -126,12 +130,21 @@ export const syncTickets = async (
     .limit(limit + 1);
 
   const changes = rows.slice(0, limit);
+  const hasMore = rows.length > limit;
   return {
     page: {
       data: changes.map(presentChange),
       // Also once there is no more: the next sync starts from it.
-      next_cursor: await encodeCursor(scope, changes.at(-1) ?? after),
-      has_more: rows.length > limit,
+      next_cursor: await encodeCursor(scope, {
+        position: changes.at(-1) ?? after,
+        // Only while the sync goes on: the cursor kept from a sync that ended has none, so the next
+        // sync is timed from its own start (ADR 0011).
+        syncStartedAt: hasMore ? syncStartedAt : undefined,
+      }),
+      has_more: hasMore,
     },
+    syncDuration: hasMore
+      ? undefined
+      : syncStartedAt.until(Temporal.Now.instant()),
   };
 };

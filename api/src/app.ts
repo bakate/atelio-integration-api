@@ -13,6 +13,11 @@ import {
 import type { Scope } from "./scope.ts";
 import { syncTickets } from "./ticket-sync.ts";
 import { readTicket, TicketId } from "./tickets.ts";
+import {
+  traceCompletedSync,
+  traceIntegrationClient,
+  traceRequest,
+} from "./tracing.ts";
 import { serveV1, type V1Service } from "./v1-proxy.ts";
 
 type Authorized = { Variables: { scope: Scope } };
@@ -32,6 +37,7 @@ const requirePermission = (database: Database, permission: Permission) =>
       context.header("WWW-Authenticate", "Bearer");
       return answerProblem(context, v2Problems.invalidApiKey);
     }
+    traceIntegrationClient(apiKey.integrationClient);
 
     const scope = authorize(apiKey, permission);
     if (scope === undefined) {
@@ -44,6 +50,8 @@ const requirePermission = (database: Database, permission: Permission) =>
 /** The entry point of the integration API. */
 export const createApp = (database: Database, v1: V1Service) =>
   new Hono()
+    .use("/v1/*", traceRequest("v1"))
+    .use("/v2/*", traceRequest("v2"))
     .all("/v1/*", serveV1(v1))
     .get(DESCRIPTION_PATH, (context) => context.json(V2_DESCRIPTION))
     .get(REFERENCE_PATH, serveReference)
@@ -56,9 +64,14 @@ export const createApp = (database: Database, v1: V1Service) =>
           context.var.scope,
           context.req.query(),
         );
-        return "error" in result
-          ? answerProblem(context, v2Problems.invalidSyncRequest(result.error))
-          : context.json(result.page);
+        if ("error" in result) {
+          return answerProblem(
+            context,
+            v2Problems.invalidSyncRequest(result.error),
+          );
+        }
+        if (result.syncDuration) traceCompletedSync(result.syncDuration);
+        return context.json(result.page);
       },
     )
     .get(

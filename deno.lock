@@ -4,8 +4,11 @@
     "jsr:@std/assert@^1.0.19": "1.0.19",
     "jsr:@std/encoding@^1.0.10": "1.0.11",
     "jsr:@std/internal@^1.0.12": "1.0.14",
+    "npm:@opentelemetry/api@^1.10.0": "1.10.0",
+    "npm:@opentelemetry/context-async-hooks@^2.12.2": "2.12.2_@opentelemetry+api@1.10.0",
+    "npm:@opentelemetry/sdk-trace-base@^2.12.0": "2.12.0_@opentelemetry+api@1.10.0",
     "npm:@scalar/hono-api-reference@~0.12.34": "0.12.34_hono@5.0.3",
-    "npm:drizzle-orm@~0.45.4": "0.45.4_postgres@4.3.0",
+    "npm:drizzle-orm@~0.45.4": "0.45.4_@opentelemetry+api@1.10.0_postgres@4.3.0",
     "npm:hono@5": "5.0.3",
     "npm:postgres@^4.3.0": "4.3.0",
     "npm:zod@4": "4.6.7"
@@ -25,6 +28,53 @@
     }
   },
   "npm": {
+    "@opentelemetry/api@1.10.0": {
+      "integrity": "sha512-lMkyes8iHrG+mk6WH7X70MdCLI2RS0FwNBY1PyQ8UemaijE2m5mv5A0Niy3HtbYTFrgkUEQjFMXmSAk2hQDuPQ=="
+    },
+    "@opentelemetry/context-async-hooks@2.12.2_@opentelemetry+api@1.10.0": {
+      "integrity": "sha512-s0EC7I033EQTJVA3j0ZWZ7vTBMSsW0DR6XTjqg8+n85nKJ2FaIfQ8kJfL/D15NiHmJrc4EXck32mb/XW75SpXw==",
+      "dependencies": [
+        "@opentelemetry/api"
+      ]
+    },
+    "@opentelemetry/core@2.12.0_@opentelemetry+api@1.10.0": {
+      "integrity": "sha512-1HsSAuvT4/my0QrXWsyXFdWjKaPeCHsismKZgEEIb8NK13LP6DrMRlsUbvD/0F9mDWK3xDom9AMv3IscxgOnOQ==",
+      "dependencies": [
+        "@opentelemetry/api",
+        "@opentelemetry/semantic-conventions"
+      ]
+    },
+    "@opentelemetry/resources@2.12.0_@opentelemetry+api@1.10.0": {
+      "integrity": "sha512-+rSRoOdln6NhXTVcBdHSlZxJDNzwxadeweK2ltZO3tVtfp6aklABc06xclDk6ovRR+EiGgIcSbh/6NgjFhnb3A==",
+      "dependencies": [
+        "@opentelemetry/api",
+        "@opentelemetry/core",
+        "@opentelemetry/semantic-conventions"
+      ]
+    },
+    "@opentelemetry/sdk-trace-base@2.12.0_@opentelemetry+api@1.10.0": {
+      "integrity": "sha512-JOERgZCxRM06FEJ5kEWxlSRChah6MmXDx3KwCruqEv/iEyLkTokCSemf2y1w8oIHtfrr8EVTpzebq/31vn2Cpg==",
+      "dependencies": [
+        "@opentelemetry/api",
+        "@opentelemetry/core",
+        "@opentelemetry/resources",
+        "@opentelemetry/sdk-trace",
+        "@opentelemetry/semantic-conventions"
+      ],
+      "deprecated": true
+    },
+    "@opentelemetry/sdk-trace@2.12.0_@opentelemetry+api@1.10.0": {
+      "integrity": "sha512-ImVuRQ6faOsTi1Wna88s2avgrrf/iDgXPigIeynkUhjstMuoQUDOJXgkez2j1mlU4btjXcXBGa+q7qKFYR3GsA==",
+      "dependencies": [
+        "@opentelemetry/api",
+        "@opentelemetry/core",
+        "@opentelemetry/resources",
+        "@opentelemetry/semantic-conventions"
+      ]
+    },
+    "@opentelemetry/semantic-conventions@1.45.0": {
+      "integrity": "sha512-aOP45mbcOKbQVvFWfQmgoOPT8R2iwbbbgl83k4CujGV9BrJhFr3qG55MFpwFs4YLabpuW3HhzUY9eQxPlDqaZw=="
+    },
     "@scalar/client-side-rendering@0.4.33": {
       "integrity": "sha512-gR4EE9ZADIwxH8K+UwBpwHwvoYU6TqzDiZkBr0Ombzt2aCDDGVopNK6dnR0oOZ8EDR5pomd91ePmbpFTdxy/qQ==",
       "dependencies": [
@@ -64,12 +114,14 @@
     "@scalar/validation@0.6.11": {
       "integrity": "sha512-v2o8UbLkD6lg72IQU5K92vv0Jm/lfrx+qm2Vs34bMUETJysqMxWPvh76I93NRJOrw1jJYkPrUkIFiTyyLIP0BA=="
     },
-    "drizzle-orm@0.45.4_postgres@4.3.0": {
+    "drizzle-orm@0.45.4_@opentelemetry+api@1.10.0_postgres@4.3.0": {
       "integrity": "sha512-NiM1YZpJ2UxyeE67DpDDZ+Tsw4YLX3trSlkNT7Tm9eKoUNb1LvaAaQzXgYQsWs+AQ9TUmmwMmBOCXuqqxUWKKQ==",
       "dependencies": [
+        "@opentelemetry/api",
         "postgres"
       ],
       "optionalPeers": [
+        "@opentelemetry/api",
         "postgres"
       ]
     },
@@ -102,6 +154,9 @@
         "dependencies": [
           "jsr:@std/assert@^1.0.19",
           "jsr:@std/encoding@^1.0.10",
+          "npm:@opentelemetry/api@^1.10.0",
+          "npm:@opentelemetry/context-async-hooks@^2.12.2",
+          "npm:@opentelemetry/sdk-trace-base@^2.12.0",
           "npm:@scalar/hono-api-reference@~0.12.34",
           "npm:drizzle-orm@~0.45.4",
           "npm:hono@5",
