@@ -166,6 +166,8 @@ cd demo
 ORGANISATION_TOKEN='<token>' deno task demo-sync https://atelio-entry-point.onrender.com
 ```
 
+Its first line names the database it writes to: check that it reads `Writing to the database neondb on <your Neon host>, from DATABASE_URL.` A line that ends `the local default, because DATABASE_URL is not set.` means the export did not reach the command.
+
 When it ends, even on a failure, `demo-sync` loads the seeded history again: the writer's changes are gone, and so is every API key. Issue the keys again afterwards, as in step 3 of the deployment.
 
 A ticket is **lost** when the sync never returned it, **duplicated** when it returned the same version twice (a newer version is not a duplicate), and a **ghost** when it was deleted but the copy still holds it. The same seed gives the same counts; the command fails if v2 counts any.
@@ -198,6 +200,8 @@ export DATABASE_URL='<Neon primary, direct>'
 (cd generator && deno task load)
 (cd api && deno task keys issue --client "Dairy BI" --scope 2 --permission tickets:read)
 ```
+
+Each command first names the database it writes to. Before going on, check that both lines read `Writing to the database neondb on <your Neon host>, from DATABASE_URL.`: a key written to the local database instead is one production refuses. A line that ends `the local default, because DATABASE_URL is not set.` means the export did not reach the command; export it and run both again.
 
 Then check both versions through the entry point:
 
