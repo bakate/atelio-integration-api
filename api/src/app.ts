@@ -3,7 +3,13 @@ import { etag } from "hono/etag";
 import { createMiddleware } from "hono/factory";
 import { authenticate, authorize, type Permission } from "./api-keys.ts";
 import type { Database } from "./database.ts";
-import { answerProblem } from "./problem.ts";
+import { answerProblem, v2Problems } from "./problem.ts";
+import {
+  DESCRIPTION_PATH,
+  REFERENCE_PATH,
+  serveReference,
+  V2_DESCRIPTION,
+} from "./reference.ts";
 import type { Scope } from "./scope.ts";
 import { syncTickets } from "./ticket-sync.ts";
 import { readTicket, TicketId } from "./tickets.ts";
@@ -24,22 +30,12 @@ const requirePermission = (database: Database, permission: Permission) =>
     const apiKey = key ? await authenticate(database, key) : undefined;
     if (!apiKey) {
       context.header("WWW-Authenticate", "Bearer");
-      return answerProblem(context, {
-        status: 401,
-        title: "Invalid API key",
-        detail:
-          "The API key is missing, unknown or revoked. Send yours in the header `Authorization: Bearer <API key>`.",
-      });
+      return answerProblem(context, v2Problems.invalidApiKey);
     }
 
     const scope = authorize(apiKey, permission);
     if (scope === undefined) {
-      return answerProblem(context, {
-        status: 403,
-        title: "Missing permission",
-        detail:
-          `The API key is valid, but lacks the permission \`${permission}\`.`,
-      });
+      return answerProblem(context, v2Problems.missingPermission(permission));
     }
     context.set("scope", scope);
     await next();
@@ -49,6 +45,8 @@ const requirePermission = (database: Database, permission: Permission) =>
 export const createApp = (database: Database, v1: V1Service) =>
   new Hono()
     .all("/v1/*", serveV1(v1))
+    .get(DESCRIPTION_PATH, (context) => context.json(V2_DESCRIPTION))
+    .get(REFERENCE_PATH, serveReference)
     .get(
       "/v2/tickets",
       requirePermission(database, "tickets:read"),
@@ -59,11 +57,7 @@ export const createApp = (database: Database, v1: V1Service) =>
           context.req.query(),
         );
         return "error" in result
-          ? answerProblem(context, {
-            status: 400,
-            title: "Invalid sync request",
-            detail: result.error,
-          })
+          ? answerProblem(context, v2Problems.invalidSyncRequest(result.error))
           : context.json(result.page);
       },
     )
@@ -82,11 +76,7 @@ export const createApp = (database: Database, v1: V1Service) =>
           : undefined;
         if (!found) {
           // Unknown and outside the scope answer alike, so a key cannot learn that a ticket exists.
-          return answerProblem(context, {
-            status: 404,
-            title: "Unknown ticket",
-            detail: "No ticket has this id in the scope of the API key.",
-          });
+          return answerProblem(context, v2Problems.unknownTicket);
         }
         return context.json(found, "deleted_at" in found ? 410 : 200);
       },

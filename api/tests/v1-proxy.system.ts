@@ -81,6 +81,15 @@ const separateDeprecation = async (response: Response) => {
   };
 };
 
+// GitHub serves a file of the main branch at /<owner>/<repository>/blob/main/<path>.
+const readTitleOfRepositoryPage = async (link: string): Promise<string> => {
+  const [, path] = new URL(link).pathname.split("/blob/main/");
+  const text = await Deno.readTextFile(
+    new URL(`../../${path}`, import.meta.url),
+  );
+  return text.split("\n")[0];
+};
+
 const readProblem = ({ status, headers, body }: Answer): unknown =>
   headers["content-type"] === PROBLEM_CONTENT_TYPE
     ? { ...JSON.parse(body), status }
@@ -140,18 +149,24 @@ const behindEntryPoint = async (
   const testDatabase = await openTestDatabase();
   const app = createApp(testDatabase.database, v1);
 
+  const callV1 = async (
+    { method, target, headers, body }: Partial<Call> = {},
+  ) => {
+    const response = await app.request(target ?? "/v1/tickets", {
+      method,
+      headers,
+      body,
+    });
+    const { answer, deprecation } = await separateDeprecation(response);
+    return { answer, deprecation, problem: readProblem(answer) };
+  };
+
   return {
     startEntryPoint: () => wakeV1(v1),
-    callV1: async (
-      { method, target, headers, body }: Partial<Call> = {},
-    ) => {
-      const response = await app.request(target ?? "/v1/tickets", {
-        method,
-        headers,
-        body,
-      });
-      const { answer, deprecation } = await separateDeprecation(response);
-      return { answer, deprecation, problem: readProblem(answer) };
+    callV1,
+    followDeprecationLink: async (): Promise<string | undefined> => {
+      const { migrationGuide } = (await callV1()).deprecation;
+      return migrationGuide && readTitleOfRepositoryPage(migrationGuide);
     },
     [Symbol.asyncDispose]: async (): Promise<void> => {
       await stopV1();

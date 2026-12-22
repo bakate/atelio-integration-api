@@ -1,6 +1,11 @@
 import { and, asc, lt, sql } from "drizzle-orm";
 import { z } from "zod";
-import { decodeCursor, encodeCursor, type Position } from "./cursor.ts";
+import {
+  decodeCursor,
+  type DecodedCursor,
+  encodeCursor,
+  type Position,
+} from "./cursor.ts";
 import type { Database } from "./database.ts";
 import { ticket } from "./schema.ts";
 import { isInScope, type Scope } from "./scope.ts";
@@ -28,8 +33,8 @@ type Invalid = Readonly<{ error: string }>;
 type SyncRequest = Readonly<{ after: Position; limit: number }>;
 
 // The same as v1's, so that a client that migrates keeps its page size.
-const DEFAULT_LIMIT = 50;
-const MAXIMUM_LIMIT = 200;
+export const DEFAULT_LIMIT = 50;
+export const MAXIMUM_LIMIT = 200;
 
 const Limit = z.coerce.number().int().min(1).max(MAXIMUM_LIMIT)
   .default(DEFAULT_LIMIT);
@@ -42,6 +47,17 @@ const CURSOR_ERRORS = {
     "The cursor is malformed or was changed. Send the `next_cursor` of a previous response exactly as it was returned.",
   "from another scope":
     "The cursor was returned to an API key with another scope. Start a new sync, without a cursor, to collect every ticket of this one.",
+} as const satisfies Record<Exclude<DecodedCursor["outcome"], "read">, string>;
+
+/** Every reason a sync request is refused, as the client reads it. */
+export const SYNC_REQUEST_ERRORS = {
+  limit: `\`limit\` must be a whole number from 1 to ${MAXIMUM_LIMIT}.`,
+  "cursor and updated_after":
+    "Send either `updated_after`, to start a sync, or `cursor`, to continue one, not both.",
+  "malformed cursor": CURSOR_ERRORS["malformed"],
+  "cursor from another scope": CURSOR_ERRORS["from another scope"],
+  updated_after:
+    "`updated_after` must be an ISO 8601 time with its offset, such as `2026-09-01T08:00:00Z`. In a URL, write the `+` of an offset as `%2B`.",
 } as const;
 
 /** Where a sync starts: strictly after a time, whatever the id of the tickets changed at it. */
@@ -56,9 +72,7 @@ const readRequest = async (
 ): Promise<SyncRequest | Invalid> => {
   const parsedLimit = Limit.safeParse(limit);
   if (!parsedLimit.success) {
-    return {
-      error: `\`limit\` must be a whole number from 1 to ${MAXIMUM_LIMIT}.`,
-    };
+    return { error: SYNC_REQUEST_ERRORS.limit };
   }
   const withLimit = (after: Position): SyncRequest => ({
     after,
@@ -66,10 +80,7 @@ const readRequest = async (
   });
 
   if (cursor !== undefined && updated_after !== undefined) {
-    return {
-      error:
-        "Send either `updated_after`, to start a sync, or `cursor`, to continue one, not both.",
-    };
+    return { error: SYNC_REQUEST_ERRORS["cursor and updated_after"] };
   }
   if (cursor !== undefined) {
     const decoded = await decodeCursor(scope, cursor);
@@ -79,10 +90,9 @@ const readRequest = async (
   }
   if (updated_after !== undefined) {
     const start = InstantText.safeParse(updated_after);
-    return start.success ? withLimit(startAfter(start.data)) : {
-      error:
-        "`updated_after` must be an ISO 8601 time with its offset, such as `2026-09-01T08:00:00Z`. In a URL, write the `+` of an offset as `%2B`.",
-    };
+    return start.success
+      ? withLimit(startAfter(start.data))
+      : { error: SYNC_REQUEST_ERRORS.updated_after };
   }
   return withLimit(BEGINNING);
 };

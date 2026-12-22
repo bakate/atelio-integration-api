@@ -55,6 +55,14 @@ Deno.test("Given v1 is deprecated, when a v1 client calls it, then it is told si
   assertEquals(deprecation, V1_DEPRECATION);
 });
 
+Deno.test("Given v1 is deprecated, when a v1 client follows the link of an answer, then it reaches the migration guide", async () => {
+  await using system = await createSystemUnderTest.v1Answering();
+
+  const title = await system.followDeprecationLink();
+
+  assertEquals(title, "# Migrating from v1 to v2");
+});
+
 Deno.test("Given v1 is down, when a v1 client calls it, then it is told that v1 cannot be reached", async () => {
   await using system = await createSystemUnderTest.v1Down();
 
