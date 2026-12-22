@@ -1,4 +1,4 @@
-import { issueApiKey, revokeApiKey } from "@atelio/api/api-keys";
+import { issueApiKey } from "@atelio/api/api-keys";
 import type { Database } from "@atelio/api/database";
 import { node, ticket } from "@atelio/api/schema";
 import { generateHistory, type History, type Node } from "@atelio/generator";
@@ -83,7 +83,9 @@ const syncUnderWriter = async (
  * Syncs one division through v1, then through v2, each time from the same generated history and
  * with the same concurrent writer, and compares what each collected with the database.
  *
- * It replaces every node, ticket and API key of the database, which must be the entry point's.
+ * It replaces every node, ticket and API key of the database, which must be the entry point's, and
+ * leaves it holding the seeded history, without the writer's changes and without API keys, even
+ * when a sync fails.
  */
 export const runDemoSync = async (
   database: Database,
@@ -99,28 +101,28 @@ export const runDemoSync = async (
   const rounds = planWrites({ history, divisionNodeIds, seed });
 
   await loadHistory(database, history);
-  const v1 = await syncUnderWriter({
-    database,
-    division,
-    rounds,
-    sync: (betweenPages) =>
-      syncThroughV1({
-        entryPoint,
-        credential: organisationToken,
-        limit: PAGE_SIZE,
-        betweenPages,
-        nodeIds: divisionNodeIds,
-      }),
-  });
-
-  await loadHistory(database, history);
-  const issued = await issueApiKey(database, {
-    integrationClient: "demo-sync",
-    permissions: ["tickets:read"],
-    scopeNodeId: division.id,
-  });
-  if (!issued) throw new Error(`No node has the id ${division.id}`);
   try {
+    const v1 = await syncUnderWriter({
+      database,
+      division,
+      rounds,
+      sync: (betweenPages) =>
+        syncThroughV1({
+          entryPoint,
+          credential: organisationToken,
+          limit: PAGE_SIZE,
+          betweenPages,
+          nodeIds: divisionNodeIds,
+        }),
+    });
+
+    await loadHistory(database, history);
+    const issued = await issueApiKey(database, {
+      integrationClient: "demo-sync",
+      permissions: ["tickets:read"],
+      scopeNodeId: division.id,
+    });
+    if (!issued) throw new Error(`No node has the id ${division.id}`);
     const v2 = await syncUnderWriter({
       database,
       division,
@@ -142,6 +144,6 @@ export const runDemoSync = async (
       v2,
     };
   } finally {
-    await revokeApiKey(database, issued.id);
+    await loadHistory(database, history);
   }
 };

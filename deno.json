@@ -1,7 +1,7 @@
 {
   "workspace": ["./api", "./demo", "./generator"],
   "tasks": {
-    "test": "deno test --allow-net --allow-env --allow-run=uv",
+    "test": "deno test --allow-net --allow-env --allow-run=uv --allow-read=docs",
     "verify": "deno fmt --check && deno lint && deno check && deno task test"
   },
   "fmt": {

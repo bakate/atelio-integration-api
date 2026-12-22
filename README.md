@@ -1,17 +1,81 @@
 # Atelio Integration API
 
-> Portfolio project. "Atelio" is a fictional Lean shop-floor platform; every company, site and figure here is synthetic.
+> Portfolio project. "Atelio" is a fictional Lean shop-floor platform; every company, site, ticket and figure here is synthetic.
 
-Atelio's multi-site customers sync their tickets into their BI through the v1 API, a legacy Django service. Its single token sees every site, its offset pagination loses or duplicates rows when a ticket changes during a sync, and nothing is versioned: every release breaks at least one integration.
+**The problem.** A food-industry group, 40 sites in 2 divisions, copies its shop-floor tickets into its BI through Atelio's v1 API, and cannot trust the result. v1 pages by offset, latest update first: when someone changes or deletes a ticket during a sync, the rows shift, and tickets are lost or returned twice. Deleted tickets are never mentioned, so they stay in the warehouse as ghost tickets. The single organisation token opens every site, and nothing is versioned: every release breaks at least one integration. The data team repairs its warehouse by hand, and division managers decide from wrong figures.
 
-The v2 API fixes this without breaking v1 clients: API keys scoped to a branch of the site hierarchy, incremental sync with an opaque cursor and tombstones, explicit versioning and deprecation, and a strangler proxy that keeps serving `/v1` unchanged.
+**The fix.** A v2 API, behind the same address, without breaking a single v1 client: API keys scoped to a branch of the site hierarchy, an incremental sync by opaque cursor with tombstones, explicit versioning and deprecation, and a strangler proxy that keeps serving `/v1` unchanged.
 
-| Metric                                          | Target     |
-| :---------------------------------------------- | :--------- |
-| Integrations broken per release                 | → 0        |
-| Share of traffic on v2                          | Up         |
-| Time to a new integrator's first successful call | Down       |
-| p95 of an incremental sync                      | Tracked    |
+| Metric                                           | Target  | Milestone 1                                                  |
+| :----------------------------------------------- | :------ | :----------------------------------------------------------- |
+| Integrations broken per release                  | → 0     | The v1 contract tests replay v1's answers through the proxy on every change |
+| Lost, duplicated and ghost tickets in a sync     | → 0     | 23, 7 and 10 on v1; 0, 0 and 0 on v2, below                  |
+| Share of traffic on v2                           | Up      | Not measured yet (#12)                                       |
+| Time to a new integrator's first successful call | Down    | An interactive reference and a migration guide               |
+| p95 of an incremental sync                       | Tracked | Not measured yet (#12)                                       |
+
+## The demonstration, in 30 seconds
+
+The same sync of the Dairy division through v1, then through v2. Between pages, a writer changes and deletes tickets: the same writes, from the same seed, both times. Each copy is then compared with the database.
+
+```text
+$ ORGANISATION_TOKEN=local-token deno task demo-sync http://localhost:8000
+demo-sync: the Dairy division, seed 42, through http://localhost:8000
+Between pages, a writer moves 30 tickets to their next state and deletes 10.
+
+                              pages  collected  lost  duplicated  ghost
+v1, offset, latest first         52       2572    23           7     10
+v2, cursor, with tombstones      28       2701     0           0      0
+
+lost: never returned · duplicated: returned twice in the same version
+ghost: deleted in Atelio, still in the copy
+```
+
+The recording is [`docs/demo-sync.cast`](docs/demo-sync.cast): `asciinema play docs/demo-sync.cast`. To run it yourself, see [below](#the-demonstration-demo-sync).
+
+## Try v2
+
+- **The interactive reference**: [`/v2/reference`](https://atelio-entry-point.onrender.com/v2/reference): authentication, scopes, the cursor, tombstones, every error and the `ETag`, with calls you can send from the page. Its OpenAPI description is at [`/v2/openapi.json`](https://atelio-entry-point.onrender.com/v2/openapi.json).
+- **The migration guide**: [`docs/migration-guide.md`](docs/migration-guide.md), each v1 call and its v2 equivalent, and what changes in the warehouse. Every v1 answer links to it.
+- **The language and the decisions**: [`GLOSSARY.md`](GLOSSARY.md), and the [ADRs](docs/adr/README.md).
+- **How it was built, with AI**: [`docs/how-this-was-built.md`](docs/how-this-was-built.md).
+
+The first call after a while takes about a minute: the free plan stops idle services ([below](#deployment)).
+
+## Architecture
+
+```text
+integration client
+   │  /v2/...  Authorization: Bearer <API key>
+   │  /v1/...  Authorization: Token <organisation token>
+   ▼
+atelio-entry-point (Deno, Hono) ── /v1/..., + Deprecation, Sunset, Link ──▶ atelio-v1 (Django, DRF)
+   │  API keys, scope, cursor, tombstones                                      │  offset, latest first
+   ▼                                                                           │
+PostgreSQL on Neon: one schema, owned by the legacy migrations ◀───────────────┘
+```
+
+Both services run on Render's free plan (ADR 0009).
+
+- **One entry point** (ADR 0006): v2 serves `/v2` and forwards `/v1` unchanged, so clients migrate call by call, never by host.
+- **One database** (ADR 0007): the legacy migrations own the schema; triggers move every update time and keep a tombstone for every deletion, for v1 and v2 alike.
+- **The scope is a condition of the SQL query** (ADR 0002), for tombstones as well as tickets.
+- **The cursor** is a position over `(updated_at, id)`, and a sync stops at the oldest open transaction, so a change committed late is never left behind it (ADR 0005).
+
+The repo holds four projects, each with its runtime's native tooling (ADR 0001): `legacy/` (v1), `api/` (v2 and the entry point), `generator/` (the seeded synthetic history) and `demo/` (`demo-sync`).
+
+## What I deliberately didn't build
+
+| Left out | Why | What would trigger it |
+| :------- | :-- | :-------------------- |
+| **The actions resource** | Milestone 1 fixes the BI sync of tickets. Actions would add a second resource to sync, and their owners and due dates to model, for a problem nobody reported | A customer syncing action plans, not just tickets |
+| **Webhooks** | An incremental sync with a cursor is enough for a BI that loads on a schedule, and is far simpler to operate: no delivery, retry or signature to maintain | An integration client that must react within seconds, such as an alerting tool |
+| **Writes** | Writing through the API brings the domain rules into v2, and with them a core behind ports (ADR 0008). Reading was the problem | An integration that has to change a ticket's state, or report one from another system |
+| **OAuth2 client credentials** | API keys, hashed, scoped, rotatable and revocable, serve a customer's own systems (ADR 0003) | Third-party integrators acting for several customers, or SSO |
+| **Pulumi, or any infrastructure as code** | `render.yaml` already declares both services; the rest is one Neon project and a few secrets, set once. The Render provider cannot update a free service (ADR 0009) | More to wire than two services and a database, such as the dashboards and alerts of the tracing |
+| **The tracing** (#12) | The spec cuts it first when time runs short: v2 had to keep its promise before being measured | Measuring the share of traffic on v2, to decide when v1 can stop, and the p95 of a sync |
+
+The `ETag` of a single ticket, the other candidate for the cut, was built.
 
 ## Status
 
@@ -64,6 +128,8 @@ curl -H "Authorization: Bearer <API key>" http://localhost:8000/v2/tickets
 curl -i -H 'Authorization: Token local-token' 'http://localhost:8000/v1/tickets?offset=0&limit=2'
 ```
 
+The interactive reference is at http://localhost:8000/v2/reference.
+
 Each page returns the tickets and tombstones changed since the previous one, oldest change first, with a `next_cursor`. Send it back as `?cursor=<next_cursor>` while `has_more` is true, then keep it: the next sync starts from it. `?updated_after=2026-12-01T00:00:00Z` starts a sync from a date instead of the beginning (ADR 0005).
 
 To read one ticket, use its `id`. Send the `ETag` of the response back in `If-None-Match`: the answer is 304, without a body, while the ticket has not changed. A deleted ticket answers 410 with its tombstone; one outside the key's scope answers 404, as if it did not exist.
@@ -78,7 +144,7 @@ Every v1 answer says that v1 is deprecated and until when it is served (ADR 0004
 
 ## The demonstration: `demo-sync`
 
-With v1 and the entry point running as above, `demo-sync` syncs the Dairy division through v1, then through v2. Between the first pages of each sync, a writer takes on, resolves or closes tickets and deletes recent ones: the same writes, from the same seed, both times. It then compares what each sync collected with the database. It **replaces every node, ticket and API key of the database it writes to**, which must be the entry point's:
+With v1 and the entry point running as above, `demo-sync` syncs the Dairy division through v1, then through v2. Between the first pages of each sync, a writer takes on, resolves or closes tickets and deletes recent ones: the same writes, from the same seed, both times. It then compares what each sync collected with the database. It **replaces every node, ticket and API key of the database it writes to**, which must be the entry point's, and leaves the seeded history there when it ends:
 
 ```bash
 cd demo
@@ -91,6 +157,17 @@ v1, offset, latest first         52       2572    23           7     10
 v2, cursor, with tombstones      28       2701     0           0      0
 ```
 
+To run it against production instead, with the entry point and v1 deployed as [below](#deployment), wake both services first: a sleeping v1 makes the entry point answer 504 after 90 seconds, and `demo-sync` would stop. Repeat the call until it answers 200:
+
+```bash
+export DATABASE_URL='<Neon primary, direct>'
+curl -s -o /dev/null -w '%{http_code}\n' -H 'Authorization: Token <token>' 'https://atelio-entry-point.onrender.com/v1/tickets?limit=1'
+cd demo
+ORGANISATION_TOKEN='<token>' deno task demo-sync https://atelio-entry-point.onrender.com
+```
+
+When it ends, even on a failure, `demo-sync` loads the seeded history again: the writer's changes are gone, and so is every API key. Issue the keys again afterwards, as in step 3 of the deployment.
+
 A ticket is **lost** when the sync never returned it, **duplicated** when it returned the same version twice (a newer version is not a duplicate), and a **ghost** when it was deleted but the copy still holds it. The same seed gives the same counts; the command fails if v2 counts any.
 
 `app_test` is created with the volume, on the first start. To start again from empty databases: `docker compose down -v`.
@@ -101,11 +178,13 @@ Free plans only: PostgreSQL on [Neon](https://neon.com), and both the entry poin
 
 **1. Neon.** Create a project, and copy the connection string of its **primary** (never a read replica) with the project's owner role. Use this one role for v1, v2 and the generator. v2 can only hold a sync back for the transactions it can see, and PostgreSQL hides those of other roles (ADR 0005). At startup v2 checks this, and refuses to start on a read replica or beside a role that writes tickets where it cannot see. If v2 must use its own role, run `GRANT pg_read_all_stats TO <v2 role>` first. Every role created in Neon's console can write every table, so another one, even unused, also stops v2: its error names the role.
 
+Take the **direct** connection: turn off *Connection pooling* in Neon's *Connect* dialog, so that the host has no `-pooler`. v1's build runs the migrations, which Neon advises against through its pooler, and two small services need nowhere near the connections a pooler exists for. A direct connection also keeps the sync's guarantee where ADR 0005 reasons about it, on PostgreSQL's own sessions, without a pooler between v2 and the transactions it reads in `pg_stat_activity`.
+
 **2. Render.** *New → Blueprint* on this repository. [`render.yaml`](render.yaml) creates two web services: `atelio-v1`, whose build applies the legacy migrations to Neon (ADR 0007), and `atelio-entry-point`, built from [`api/Dockerfile`](api/Dockerfile). Render asks for the secrets below.
 
 | Secret | Service | Value |
 | :----- | :------ | :---- |
-| `DATABASE_URL` | Both | The Neon primary's connection string, with the same role on both |
+| `DATABASE_URL` | Both | The Neon primary's direct connection string, without `-pooler`, with the same role on both |
 | `V1_URL` | `atelio-entry-point` | The v1 service's public URL, such as `https://atelio-v1.onrender.com` |
 | `DJANGO_ALLOWED_HOSTS` | `atelio-v1` | The v1 service's host name, such as `atelio-v1.onrender.com` |
 | `ORGANISATION_TOKENS` | `atelio-v1` | `<organisation id>=<token>`, such as `1=<a long random token>` |
@@ -114,7 +193,7 @@ Free plans only: PostgreSQL on [Neon](https://neon.com), and both the entry poin
 **3. The synthetic history**, from your machine, with the fixed seed. It replaces every node and ticket, and removes every API key, so issue the keys afterwards:
 
 ```bash
-export DATABASE_URL='<Neon primary>'
+export DATABASE_URL='<Neon primary, direct>'
 (cd generator && deno task load)
 (cd api && deno task keys issue --client "Dairy BI" --scope 2 --permission tickets:read)
 ```
