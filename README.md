@@ -19,8 +19,8 @@
 The same sync of the Dairy division through v1, then through v2. Between pages, a writer changes and deletes tickets: the same writes, from the same seed, both times. Each copy is then compared with the database.
 
 ```text
-$ ORGANISATION_TOKEN=local-token deno task demo-sync http://localhost:8000
-demo-sync: the Dairy division, seed 42, through http://localhost:8000
+$ deno task demo-sync https://atelio-entry-point.onrender.com
+demo-sync: the Dairy division, seed 42, through https://atelio-entry-point.onrender.com
 Between pages, a writer moves 30 tickets to their next state and deletes 10.
 
                               pages  collected  lost  duplicated  ghost
@@ -31,7 +31,7 @@ lost: never returned · duplicated: returned twice in the same version
 ghost: deleted in Atelio, still in the copy
 ```
 
-The recording is [`docs/demo-sync.cast`](docs/demo-sync.cast): `asciinema play docs/demo-sync.cast`. To run it yourself, see [below](#the-demonstration-demo-sync).
+This run went through production, on Render and Neon. The recording is [`docs/demo-sync.cast`](docs/demo-sync.cast): `asciinema play docs/demo-sync.cast`. The run itself took about two minutes, most of it spent on calls to the free plans, and the recording shortens each wait to 2 seconds. To run it yourself, see [below](#the-demonstration-demo-sync).
 
 ## Try v2
 
