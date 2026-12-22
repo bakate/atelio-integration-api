@@ -16,7 +16,7 @@ Both APIs read the same PostgreSQL database (Neon in production, `docker compose
 
 ## Main Constraints
 
-1. Zero cost: free plans only (Neon, Deno Deploy, Render, GitHub Actions).
+1. Zero cost: free plans only (Neon, Render, GitHub Actions).
 2. Synthetic, deterministic data. Never real customer or personal data.
 3. Each milestone ends deployed and demonstrable.
 4. Never break a v1 client: the v1 contract tests run through the proxy on every change.

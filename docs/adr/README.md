@@ -10,3 +10,4 @@
 | [0006](0006-strangler-proxy.md) | Strangler by proxy, with the v2 app as the single entry point | Accepted |
 | [0007](0007-legacy-migrations-own-the-schema.md) | The legacy migrations own the schema, v2 maps the existing tables | Accepted |
 | [0008](0008-no-ports-while-v2-only-reads.md) | No hexagonal architecture while v2 only reads tickets | Accepted |
+| [0009](0009-entry-point-on-render.md) | The entry point on Render, beside v1 | Accepted |

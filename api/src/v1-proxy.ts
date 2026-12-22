@@ -19,6 +19,21 @@ export const v1Service = (): V1Service => ({
   timeoutMilliseconds: TIMEOUT_MILLISECONDS,
 });
 
+// Render's free plan stops both services when idle: waking v1 as the entry point starts overlaps
+// their two starts, instead of making the first v1 call wait for one after the other.
+export const wakeV1 = async (
+  { url, timeoutMilliseconds }: V1Service,
+): Promise<void> => {
+  try {
+    const answer = await fetch(new URL("/", url), {
+      signal: AbortSignal.timeout(timeoutMilliseconds),
+    });
+    await answer.body?.cancel();
+  } catch (error) {
+    console.error("v1 did not wake up", error);
+  }
+};
+
 export const V1_DEPRECATION = {
   since: "2027-01-01T00:00:00Z",
   // RFC 8594: an HTTP date.

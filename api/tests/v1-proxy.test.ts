@@ -94,3 +94,17 @@ Deno.test("Given v1 falls silent halfway through an answer, when a v1 client cal
 
   assertEquals(problem, v1Problems.timedOut);
 });
+
+Deno.test("Given v1 behind the entry point, when the entry point starts, then it wakes v1 with a call", async () => {
+  await using system = await createSystemUnderTest.v1Answering();
+
+  await system.startEntryPoint();
+
+  assertEquals(system.callsReceivedByV1.length, 1);
+});
+
+Deno.test("Given v1 is down, when the entry point starts, then it starts anyway", async () => {
+  await using system = await createSystemUnderTest.v1Down();
+
+  await system.startEntryPoint();
+});

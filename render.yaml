@@ -1,0 +1,40 @@
+services:
+  - type: web
+    name: atelio-entry-point
+    runtime: docker
+    plan: free
+    dockerfilePath: ./api/Dockerfile
+    dockerContext: .
+    buildFilter:
+      paths:
+        ["api/**", "demo/**", "generator/**", "deno.json", "deno.lock", ".dockerignore"]
+    envVars:
+      # Where Deno.serve listens by default.
+      - key: PORT
+        value: "8000"
+      # Neon's primary, with the role v1 connects with (ADR 0005).
+      - key: DATABASE_URL
+        sync: false
+      # Its public URL: a free service receives no private network traffic.
+      - key: V1_URL
+        sync: false
+  - type: web
+    name: atelio-v1
+    runtime: python
+    plan: free
+    rootDir: legacy
+    buildFilter:
+      paths: ["legacy/**"]
+    # The free plan has no pre-deploy command. The legacy migrations own the schema (ADR 0007).
+    buildCommand: uv sync --locked --no-dev && uv run --no-sync python manage.py migrate
+    startCommand: uv run --no-sync gunicorn legacy.wsgi --bind 0.0.0.0:$PORT
+    envVars:
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_ALLOWED_HOSTS
+        sync: false
+      # Neon's primary, with the role v2 connects with (ADR 0005).
+      - key: DATABASE_URL
+        sync: false
+      - key: ORGANISATION_TOKENS
+        sync: false
