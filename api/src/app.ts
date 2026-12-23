@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { etag } from "hono/etag";
 import { createMiddleware } from "hono/factory";
 import { authenticate, type Permission } from "./api-keys.ts";
+import { allowTheApp } from "./app-origin.ts";
 import type { Database } from "./database.ts";
 import { answerProblem, v2Problems } from "./problem.ts";
 import {
@@ -18,7 +19,8 @@ import {
   traceIntegrationClient,
   traceRequest,
 } from "./tracing.ts";
-import { serveV1, type V1Service } from "./v1-proxy.ts";
+import type { Settings } from "./settings.ts";
+import { serveV1 } from "./v1-proxy.ts";
 
 type Authorized = { Variables: { scope: Scope } };
 
@@ -44,10 +46,14 @@ const requirePermission = (database: Database, permission: Permission) =>
     await next();
   });
 
-export const createApp = (database: Database, v1: V1Service) =>
+export const createApp = (
+  database: Database,
+  { v1, appOrigin }: Settings,
+) =>
   new Hono()
     .use("/v1/*", traceRequest("v1"))
     .use("/v2/*", traceRequest("v2"))
+    .use("/v2/*", allowTheApp(appOrigin))
     .all("/v1/*", serveV1(v1))
     .get(DESCRIPTION_PATH, (context) => context.json(V2_DESCRIPTION))
     .get(REFERENCE_PATH, serveReference)

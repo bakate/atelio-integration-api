@@ -2,6 +2,7 @@ import { createApp } from "../src/app.ts";
 import { PROBLEM_CONTENT_TYPE } from "../src/problem.ts";
 import { type V1Service, wakeV1 } from "../src/v1-proxy.ts";
 import { openTestDatabase } from "./test-database.ts";
+import { TEST_SETTINGS } from "./settings.ts";
 import { V1_DOWN } from "./v1-service.ts";
 
 const SHORT_TIMEOUT_MILLISECONDS = 100;
@@ -147,7 +148,7 @@ const behindEntryPoint = async (
   stopV1: () => Promise<void> = () => Promise.resolve(),
 ) => {
   const testDatabase = await openTestDatabase();
-  const app = createApp(testDatabase.database, v1);
+  const app = createApp(testDatabase.database, { ...TEST_SETTINGS, v1 });
 
   const callV1 = async (
     { method, target, headers, body }: Partial<Call> = {},

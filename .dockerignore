@@ -4,4 +4,5 @@
 .env.*
 docs
 legacy
+web
 **/node_modules

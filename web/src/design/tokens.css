@@ -1,0 +1,45 @@
+:root {
+  --colour-ink: #1b1f24;
+  --colour-muted-ink: #4a5360;
+  --colour-paper: #ffffff;
+  --colour-surface: #f3f5f8;
+  --colour-action: #0b5cad;
+  --colour-on-action: #ffffff;
+  --colour-ready: #1d6b36;
+  --colour-failed: #a4161a;
+  --colour-track: #d7dde4;
+  --colour-focus: #0b5cad;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+
+  --font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-size-body: 1rem;
+  --font-size-title: 1.5rem;
+  --line-height-body: 1.5;
+  --font-weight-strong: 600;
+
+  /* WCAG 2.5.5: 44 px, enough for a gloved finger. */
+  --touch-target: 2.75rem;
+  --radius: 0.5rem;
+  --focus-ring: 3px solid var(--colour-focus);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-family);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--colour-ink);
+  background: var(--colour-paper);
+}
