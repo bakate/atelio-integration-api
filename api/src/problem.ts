@@ -42,6 +42,11 @@ export const v2Problems = {
     title: "Invalid sync request",
     detail,
   }),
+  invalidHuddleEnding: (detail: string): Problem => ({
+    status: 400,
+    title: "Invalid huddle ending",
+    detail,
+  }),
   invalidApiKey: {
     status: 401,
     title: "Invalid API key",

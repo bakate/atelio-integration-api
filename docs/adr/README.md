@@ -18,3 +18,4 @@
 | [0014](0014-demo-sessions-not-sign-in.md) | Demo sessions signed by the API, not sign-in | Accepted |
 | [0015](0015-app-on-cloudflare-workers.md) | The app on Cloudflare Workers, not Pages | Accepted |
 | [0016](0016-operations-declare-route-and-description.md) | Each v2 operation declares its route and its description together | Accepted |
+| [0017](0017-a-huddle-keeps-the-cursor-it-read-up-to.md) | A huddle keeps the cursor it read up to, and the zone's cursors only move on | Accepted |

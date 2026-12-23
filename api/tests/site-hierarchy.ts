@@ -81,10 +81,12 @@ export const MEMBER_NAME = "Camille Martin";
 
 export const enrolMember = async (
   database: Database,
-  { role, node }: Readonly<{ role: Role; node: NodeName }>,
+  { role, node, name = MEMBER_NAME }: Readonly<
+    { role: Role; node: NodeName; name?: string }
+  >,
 ): Promise<EnrolledMember> => {
   const [enrolled] = await database.insert(member).values({
-    name: MEMBER_NAME,
+    name,
     role,
     nodeId: nodeIdOf(node),
   }).returning({ id: member.id });

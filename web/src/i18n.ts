@@ -5,4 +5,7 @@ export const i18n = createI18n({
   legacy: false,
   locale: "en",
   messages: { en },
+  datetimeFormats: {
+    en: { moment: { dateStyle: "medium", timeStyle: "short" } },
+  },
 });

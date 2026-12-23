@@ -27,10 +27,11 @@ Deno.test("Given the description of v2, when an integration client reads it, the
     "POST /v2/demo-sessions": ["201", "400", "404"],
     "GET /v2/me": ["200", "401", "403"],
     "GET /v2/huddles/current": ["200", "401", "403"],
+    "POST /v2/huddles/current/end": ["200", "201", "400", "401", "403"],
   });
 });
 
-Deno.test("Given the description of v2, when a client reads it, then each ticket operation asks for tickets:read, from an API key or a demo session, and the huddle for huddles:run, from a demo session", async () => {
+Deno.test("Given the description of v2, when a client reads it, then each ticket operation asks for tickets:read, from an API key or a demo session, and each huddle operation for huddles:run, from a demo session", async () => {
   await using system = await createSystemUnderTest();
 
   const { schemes, byOperation } = await system.readDocumentedSecurity();
@@ -51,6 +52,7 @@ Deno.test("Given the description of v2, when a client reads it, then each ticket
     "POST /v2/demo-sessions": [],
     "GET /v2/me": [{ demoSession: [] }],
     "GET /v2/huddles/current": [{ demoSession: [HUDDLES_RUN] }],
+    "POST /v2/huddles/current/end": [{ demoSession: [HUDDLES_RUN] }],
   });
 });
 
@@ -68,4 +70,12 @@ Deno.test("Given the description of v2, when an integration client reads it, the
   const schemas = await system.readDocumentedSchemas();
 
   assertArrayIncludes(schemas, ["Ticket", "Tombstone", "SyncPage", "Problem"]);
+});
+
+Deno.test("Given the description of v2, when a client reads it, then every schema an operation refers to is described", async () => {
+  await using system = await createSystemUnderTest();
+
+  const undescribed = await system.readUndescribedSchemas();
+
+  assertEquals(undescribed, []);
 });

@@ -1,22 +1,35 @@
 import { expect, test } from "@playwright/test";
 import { createSystemUnderTest } from "./huddle.system.ts";
 
-test("Given the demonstration zone's last huddle yesterday, when its team lead opens the app on a tablet, then the huddle shows each group to review and counts the other tickets, with no accessibility violation", async ({
+test("Given the demonstration zone's last huddle yesterday, when its team lead opens it on a tablet and ends it, then the next huddle, on another tablet, starts where it stopped: only the stalled tickets and the verifications due, ended by that team lead, with no accessibility violation", async ({
   page,
+  browser,
 }) => {
-  const system = createSystemUnderTest(page);
-
+  const system = createSystemUnderTest({ page, browser });
   await system.openTheAppAsTheTeamLead();
-
   expect(await system.groupsWithoutTickets()).toEqual([]);
   await expect(system.others()).toBeVisible();
   expect(await system.findAccessibilityViolations()).toEqual([]);
+  const yesterday = await system.lastHuddle();
+
+  await system.endTheHuddle();
+
+  const anotherTablet = await system.onAnotherTablet();
+  await anotherTablet.openTheAppAsTheTeamLead();
+  expect(await anotherTablet.groupsWithoutTickets()).toEqual([
+    "new",
+    "deleted",
+  ]);
+  expect(await anotherTablet.lastHuddle()).not.toEqual(yesterday);
+  expect(await anotherTablet.lastHuddle()).toContain(system.pickedTeamLead());
+  expect(await anotherTablet.findAccessibilityViolations()).toEqual([]);
 });
 
 test("Given the team lead's huddle, when they reach a group with the keyboard, then the group takes the focus", async ({
   page,
+  browser,
 }) => {
-  const system = createSystemUnderTest(page);
+  const system = createSystemUnderTest({ page, browser });
   await system.openTheAppAsTheTeamLead();
 
   await system.goToGroupWithTheKeyboard("stalled");
@@ -26,8 +39,9 @@ test("Given the team lead's huddle, when they reach a group with the keyboard, t
 
 test("Given an operator, when they open the app, then it shows no huddle", async ({
   page,
+  browser,
 }) => {
-  const system = createSystemUnderTest(page);
+  const system = createSystemUnderTest({ page, browser });
 
   await system.openTheAppAsAnOperator();
 

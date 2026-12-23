@@ -46,8 +46,8 @@ const CATEGORY_NAMES = {
   people: "huddle.categories.people",
 } as const satisfies Record<Category, string>;
 
-const { t } = useI18n();
-const { reading, read } = useHuddle();
+const { t, d } = useI18n();
+const { reading, read, ending, end } = useHuddle();
 
 const groupId = (group: HuddleGroup) => `huddle-${group}`;
 </script>
@@ -62,6 +62,16 @@ const groupId = (group: HuddleGroup) => `huddle-${group}`;
       <AppButton @click="read">{{ t("huddle.retry") }}</AppButton>
     </template>
     <template v-else>
+      <p class="huddle__last" aria-live="polite">
+        {{
+          reading.huddle.last_huddle
+            ? t("huddle.lastHuddle", {
+                when: d(reading.huddle.last_huddle.ended_at, "moment"),
+                member: reading.huddle.last_huddle.ran_by.name,
+              })
+            : t("huddle.firstHuddle")
+        }}
+      </p>
       <nav :aria-label="t('huddle.toReview')">
         <ul class="huddle__summary">
           <li v-for="group in HUDDLE_GROUPS" :key="group">
@@ -120,6 +130,19 @@ const groupId = (group: HuddleGroup) => `huddle-${group}`;
           )
         }}
       </p>
+      <div class="huddle__end">
+        <AppButton
+          :aria-disabled="ending === 'ending'"
+          @click="end(reading.huddle.cursor)"
+          >{{ t("huddle.end") }}</AppButton
+        >
+        <p v-if="ending === 'ending'" aria-live="polite">
+          {{ t("huddle.ending") }}
+        </p>
+        <p v-else-if="ending === 'failed'" class="huddle__failed" role="alert">
+          {{ t("huddle.endingFailed") }}
+        </p>
+      </div>
     </template>
   </section>
 </template>
@@ -132,9 +155,11 @@ const groupId = (group: HuddleGroup) => `huddle-${group}`;
 
 .huddle__title,
 .huddle__zone,
+.huddle__last,
 .huddle__failed,
 .huddle__empty,
-.huddle__others {
+.huddle__others,
+.huddle__end p {
   margin: 0;
 }
 
@@ -143,9 +168,17 @@ const groupId = (group: HuddleGroup) => `huddle-${group}`;
 }
 
 .huddle__zone,
+.huddle__last,
 .huddle__empty,
 .huddle__others {
   color: var(--colour-muted-ink);
+}
+
+.huddle__end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
 }
 
 .huddle__failed {

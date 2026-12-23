@@ -202,6 +202,93 @@ export const V2_DESCRIPTION = {
           },
         },
       },
+      CurrentHuddle: {
+        type: "object",
+        description:
+          "What the huddle of the zone reviews today. Each group comes in SQCDP order, then the oldest first.",
+        required: [
+          "new",
+          "stalled",
+          "verification_due",
+          "deleted",
+          "other_count",
+          "last_huddle",
+          "cursor",
+        ],
+        properties: {
+          new: {
+            type: "array",
+            description: "Reported since the last huddle.",
+            items: { $ref: "#/components/schemas/Ticket" },
+          },
+          stalled: {
+            type: "array",
+            description: "Taken on and unchanged for more than 3 days.",
+            items: { $ref: "#/components/schemas/Ticket" },
+          },
+          verification_due: {
+            type: "array",
+            description: "Resolved for 7 days or more.",
+            items: { $ref: "#/components/schemas/Ticket" },
+          },
+          deleted: {
+            type: "array",
+            description: "Deleted since the last huddle.",
+            items: {
+              type: "object",
+              required: ["id", "node_id", "category", "title", "deleted_at"],
+              properties: {
+                id: { type: "integer" },
+                node_id: { type: "integer" },
+                category: { type: "string", enum: ticket.category.enumValues },
+                title: { type: "string" },
+                deleted_at: { type: "string", format: "date-time" },
+              },
+            },
+          },
+          other_count: {
+            type: "integer",
+            description: "Every other ticket of the zone.",
+          },
+          last_huddle: {
+            oneOf: [{ $ref: "#/components/schemas/EndedHuddle" }, {
+              type: "null",
+            }],
+            description: "Null before the zone's first huddle.",
+          },
+          cursor: {
+            type: "string",
+            description:
+              "How far this huddle has read. Send it to end the huddle: the next one starts after it.",
+          },
+        },
+      },
+      EndedHuddle: {
+        type: "object",
+        required: ["ended_at", "ran_by"],
+        properties: {
+          ended_at: { type: "string", format: "date-time" },
+          ran_by: {
+            type: "object",
+            description: "The team lead who ended it.",
+            required: ["id", "name"],
+            properties: {
+              id: { type: "integer" },
+              name: { type: "string" },
+            },
+          },
+        },
+      },
+      HuddleEndingRequest: {
+        type: "object",
+        required: ["cursor"],
+        properties: {
+          cursor: {
+            type: "string",
+            description: "The `cursor` of `GET /v2/huddles/current`, as is.",
+          },
+        },
+      },
       Problem: {
         type: "object",
         description: "RFC 9457. Rely on the `status`.",
