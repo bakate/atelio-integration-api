@@ -1,6 +1,6 @@
 # ADR 0001: a dedicated repo with each runtime's native tooling
 
-Status: accepted (2026-12-21)
+Status: accepted (2026-12-21). Extended by [ADR 0013](0013-web-on-node-and-pnpm.md): `web/` is a Node project.
 
 ## Context
 

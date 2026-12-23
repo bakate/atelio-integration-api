@@ -32,6 +32,24 @@ _Avoid_: Level (the kind of node, not the node itself), unit
 A node and everything beneath it.
 _Avoid_: Subtree, perimeter
 
+## People
+
+**Member** (fr. _membre_):
+A person of the organisation who works on its shop floor, attached to one node, with one role. Their branch is their scope. A member is a person, never an integration client.
+_Avoid_: User, account, employee, integration client
+
+**Role** (fr. _rôle_):
+What a member does on the shop floor, which gives them all their permissions: operator or team lead.
+_Avoid_: Profile, group, permission, job title
+
+**Operator** (fr. _opérateur_):
+The role of a member who works on a line, and reads and reports the tickets of that line.
+_Avoid_: Worker, user, reporter
+
+**Team lead** (fr. _chef d'équipe_):
+The role of a member who leads a zone's team: they read and report its tickets, take them on, resolve and verify them, and run its huddles.
+_Avoid_: Manager, supervisor, admin
+
 ## Shop floor
 
 **Deviation** (fr. _écart_):
@@ -49,6 +67,10 @@ _Avoid_: Audit, inspection, field tour
 **SQCDP** (fr. _SQCDP_):
 The five categories a shop-floor team reviews its performance by: Safety, Quality, Cost, Delivery, People.
 _Avoid_: KPI board, QCD
+
+**Huddle** (fr. _point court_, _réunion AIC_):
+A routine meeting of a zone's team at its board, led by a team lead, to review the tickets that matter that day. Each huddle starts where the zone's previous one stopped.
+_Avoid_: Stand-up, meeting, review, daily
 
 ## Life of a ticket
 
@@ -80,26 +102,38 @@ _Avoid_: Task, to-do, step
 The check, made after resolution, that the deviation has not come back. Its outcome is either verified, which closes the ticket, or refuted, which returns it to taken on.
 _Avoid_: Validation, approval, review
 
+**Stalled** (fr. _à l'arrêt_):
+Said of a ticket taken on that nobody has changed for more than 3 days, whenever the last huddle was.
+_Avoid_: Late, overdue, stuck, blocked (an action waiting on another)
+
+**Verification due** (fr. _vérification à faire_):
+Said of a ticket resolved for 7 days or more, whose effectiveness verification is waiting, whenever the last huddle was.
+_Avoid_: Overdue, pending, to review
+
 ## Integration
 
 **Integration client** (fr. _client d'intégration_):
-A customer's system that calls the API, such as the job feeding its BI. It is software, never a person.
+A customer's system that calls the API, such as the job feeding its BI. It is software, never a person: a member is a person.
 _Avoid_: User, consumer, customer, integrator (the people who build it)
 
 **API key** (fr. _clé d'API_):
-The credential that identifies one integration client and carries its permissions and its scope.
+The credential that identifies one integration client and carries its permissions and its scope. It never identifies a person.
 _Avoid_: Token (v1's organisation-wide credential), secret, password
+
+**Demo session** (fr. _session de démonstration_):
+The credential, valid for a few hours, that identifies the member a visitor of the demonstration chose to act as, without signing in.
+_Avoid_: Member session, login, account
 
 **Organisation token** (fr. _jeton d'organisation_):
 The v1 credential, one per organisation, which sees every site.
 _Avoid_: API key, global key
 
 **Permission** (fr. _permission_):
-What an API key allows its integration client to do, such as reading tickets. It says nothing about where.
+What an API key allows its integration client, or a role allows a member, to do, such as reading tickets. It says nothing about where.
 _Avoid_: Scope, role, right
 
 **Scope** (fr. _périmètre_):
-The branch of the site hierarchy an API key gives access to. It says where, never what.
+The branch of the site hierarchy an API key or a member has access to. It says where, never what.
 _Avoid_: Permission (the OAuth sense of "scope"), site list, access level
 
 **Incremental sync** (fr. _synchronisation incrémentale_):
