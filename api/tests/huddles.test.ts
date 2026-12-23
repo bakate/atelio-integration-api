@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "@std/assert";
+import { assert, assertEquals, assertExists } from "@std/assert";
 import {
   FIRST_HUDDLE_COVERS,
   HUDDLES_RUN,
@@ -291,11 +291,12 @@ Deno.test("Given a ticket reported in a transaction committed late, during a hud
   );
   await system.takeOnTicketNow("Reported long ago");
   const huddle = await system.openHuddleAsTeamLead();
-  await system.endHuddle(huddle);
+  const { ended } = await system.endHuddle(huddle);
 
   await lateReport.commit();
 
   const next = await system.openHuddleAsTeamLead();
+  assertExists(ended);
   assertEquals(next.new, ["Committed late"]);
 });
 

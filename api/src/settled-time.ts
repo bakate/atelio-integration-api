@@ -1,19 +1,20 @@
-import { getTableName, sql } from "drizzle-orm";
+import { and, asc, desc, getTableName, lt, type SQL, sql } from "drizzle-orm";
 import type { Database } from "./database.ts";
+import { isAfter, type Position } from "./position.ts";
 import { ticket } from "./schema.ts";
+import { isInScope, type Scope } from "./scope.ts";
 
-// Both functions rest on pg_stat_activity, which hides the transactions of other roles from a role
+type StoredTicket = typeof ticket.$inferSelect;
+
+// Everything here rests on pg_stat_activity, which hides the transactions of other roles from a role
 // without the privileges of pg_read_all_stats: their xact_start reads as NULL, and min() skips it.
 
 /**
  * A change takes its update time from the clock when it is written, so never earlier than the start
  * of its transaction: the oldest transaction still open is the limit. This reader's own is left out.
- *
- * Read it before the changes, as two statements, never in a REPEATABLE READ or SERIALIZABLE
- * transaction: a transaction that commits in between is then seen by the second read. The other way
- * round, its change would be missing from the rows and no longer hold the time back (ADR 0005).
+ * It never goes back: a transaction that opens later starts later.
  */
-export const readSettledTime = async (database: Database): Promise<string> => {
+const readSettledTime = async (database: Database): Promise<string> => {
   const [{ settled }] = await database.execute<{ settled: string }>(sql`
     SELECT LEAST(statement_timestamp(), min(xact_start))::text AS settled
     FROM pg_stat_activity
@@ -23,6 +24,56 @@ export const readSettledTime = async (database: Database): Promise<string> => {
   `);
   return settled;
 };
+
+// The settled time is read first, then the changes, as two statements: a transaction that commits in
+// between is seen by the second read. The other way round, its change would be missing from the rows
+// and no longer hold the time back. In REPEATABLE READ or SERIALIZABLE, both reads would share one
+// snapshot, and that change would be lost (ADR 0005).
+const settledChangesAfter = async (
+  database: Database,
+  { scope, after }: Readonly<{ scope: Scope; after: Position }>,
+): Promise<SQL | undefined> =>
+  and(
+    isInScope(scope),
+    isAfter(after),
+    lt(ticket.updatedAt, await readSettledTime(database)),
+  );
+
+type SettledRead = Readonly<{ scope: Scope; after: Position }>;
+
+/** The changes of the scope after a position, oldest first, none committed late behind them. */
+export const readSettledChanges = async (
+  database: Database,
+  { scope, after, limit }: SettledRead & Readonly<{ limit: number }>,
+): Promise<ReadonlyArray<StoredTicket>> =>
+  database.select().from(ticket)
+    .where(await settledChangesAfter(database, { scope, after }))
+    .orderBy(asc(ticket.updatedAt), asc(ticket.id))
+    .limit(limit);
+
+/** The position of the scope's latest settled change after a position, or that position. */
+export const readSettledPosition = async (
+  database: Database,
+  { scope, after }: SettledRead,
+): Promise<Position> => {
+  const [latest] = await database
+    .select({ updatedAt: ticket.updatedAt, id: ticket.id })
+    .from(ticket)
+    .where(await settledChangesAfter(database, { scope, after }))
+    .orderBy(desc(ticket.updatedAt), desc(ticket.id))
+    .limit(1);
+  return latest ?? after;
+};
+
+/** Whether every change up to a position is committed: one past the settled time was built by hand. */
+export const isSettled = async (
+  database: Database,
+  { updatedAt }: Position,
+): Promise<boolean> =>
+  Temporal.Instant.compare(
+    Temporal.Instant.from(updatedAt),
+    Temporal.Instant.from(await readSettledTime(database)),
+  ) < 0;
 
 type ConnectedRole = Readonly<{
   role: string;
