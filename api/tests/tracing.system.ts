@@ -7,12 +7,10 @@ import {
   InMemorySpanExporter,
   SimpleSpanProcessor,
 } from "@opentelemetry/sdk-trace-base";
-import { issueApiKey } from "../src/api-keys.ts";
-import { createApp } from "../src/app.ts";
 import { TRACE_ATTRIBUTES } from "../src/tracing.ts";
-import { createSiteHierarchy, nodeIdOf } from "./site-hierarchy.ts";
+import { type Caller, type ConnectedClient, createCallers } from "./callers.ts";
+import { createSiteHierarchy } from "./site-hierarchy.ts";
 import { openTestDatabase } from "./test-database.ts";
-import { TEST_SETTINGS } from "./settings.ts";
 
 type Trace = Readonly<{
   name: string;
@@ -56,14 +54,12 @@ export const createSystemUnderTest = async () => {
   const testDatabase = await openTestDatabase();
   const { database } = testDatabase;
   const { reportTicketOn } = await createSiteHierarchy(database);
-  const app = createApp(database, TEST_SETTINGS);
+  const { connectClient, withCredential } = createCallers(database);
 
   // Deno.serve opens this span around each request, once OTEL_DENO is on.
-  const call = (target: string, authorization: string) =>
+  const call = (caller: Caller, target: string) =>
     tracer.startActiveSpan("GET", async (span) => {
-      const response = await app.request(target, {
-        headers: { Authorization: authorization },
-      });
+      const response = await caller.request(target);
       span.end();
       const finished = exporter.getFinishedSpans().find((finished) =>
         finished.spanContext().spanId === span.spanContext().spanId
@@ -77,17 +73,14 @@ export const createSystemUnderTest = async () => {
     });
 
   const requestPage = async (
-    key: string,
+    client: Caller,
     cursor?: string,
   ): Promise<Page> => {
     const query = new URLSearchParams({
       limit: PAGE_SIZE,
       ...(cursor ? { cursor } : {}),
     });
-    const { body, trace } = await call(
-      `/v2/tickets?${query}`,
-      `Bearer ${key}`,
-    );
+    const { body, trace } = await call(client, `/v2/tickets?${query}`);
     const page = SyncPageBody.parse(body);
     return { cursor: page.next_cursor, hasMore: page.has_more, trace };
   };
@@ -97,38 +90,32 @@ export const createSystemUnderTest = async () => {
       await reportTicketOn("Dairy");
       await reportTicketOn("Dairy > Site A");
     },
-    issueKey: async (integrationClient: string): Promise<string> => {
-      const issued = await issueApiKey(database, {
-        integrationClient,
-        permissions: ["tickets:read"],
-        scopeNodeId: nodeIdOf("Dairy"),
-      });
-      assertExists(issued);
-      return issued.key;
-    },
+    connectClient: (integrationClient: string): Promise<ConnectedClient> =>
+      connectClient({ scope: "Dairy", integrationClient }),
     syncToEnd: async (
-      { key, cursor, pauseMilliseconds }: Readonly<
-        { key: string; cursor?: string; pauseMilliseconds: number }
+      { client, cursor, pauseMilliseconds }: Readonly<
+        { client: Caller; cursor?: string; pauseMilliseconds: number }
       >,
     ): Promise<Readonly<{ traces: ReadonlyArray<Trace>; cursor: string }>> => {
       const traces: Array<Trace> = [];
-      let page = await requestPage(key, cursor);
+      let page = await requestPage(client, cursor);
       traces.push(page.trace);
       while (page.hasMore) {
         await pause(pauseMilliseconds);
-        page = await requestPage(key, page.cursor);
+        page = await requestPage(client, page.cursor);
         traces.push(page.trace);
       }
       return { traces, cursor: page.cursor };
     },
     pause,
     syncWithUnknownKey: async (): Promise<Trace> =>
-      (await call("/v2/tickets", "Bearer atelio_unknown")).trace,
+      (await call(withCredential("Bearer atelio_unknown"), "/v2/tickets"))
+        .trace,
     organisationToken: ORGANISATION_TOKEN,
     callDownV1: async (): Promise<Trace> =>
       (await call(
+        withCredential(`Token ${ORGANISATION_TOKEN}`),
         "/v1/tickets?offset=0&limit=2",
-        `Token ${ORGANISATION_TOKEN}`,
       )).trace,
     [Symbol.asyncDispose]: () => testDatabase[Symbol.asyncDispose](),
   };
