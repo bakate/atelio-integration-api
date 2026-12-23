@@ -79,7 +79,7 @@ The `ETag` of a single ticket, the other candidate for the cut, was built.
 
 ## Status
 
-Milestone 1 in progress: see the [milestone's issues](../../milestone/1).
+Milestone 1 is done: v2 syncs tickets without losing, duplicating or keeping a deleted one, and v1 is unbroken. Milestone 2 has started: see the [milestone's issues](../../milestone/2).
 
 ## Local development
 

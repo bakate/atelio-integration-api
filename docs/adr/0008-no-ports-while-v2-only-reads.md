@@ -1,6 +1,6 @@
 # ADR 0008: no hexagonal architecture while v2 only reads tickets
 
-Status: accepted (2026-12-21)
+Status: superseded by [ADR 0012](0012-rules-as-pure-functions.md) (2026-12-23): writing through the API, its first trigger, has happened. Accepted on 2026-12-21.
 
 ## Context
 
