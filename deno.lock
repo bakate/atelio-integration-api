@@ -175,7 +175,8 @@
         "dependencies": [
           "jsr:@std/assert@^1.0.19",
           "jsr:@std/encoding@^1.0.10",
-          "npm:drizzle-orm@~0.45.4"
+          "npm:drizzle-orm@~0.45.4",
+          "npm:zod@4"
         ]
       }
     }

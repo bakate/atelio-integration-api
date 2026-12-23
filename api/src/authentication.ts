@@ -77,15 +77,26 @@ const isScheme = (scheme: string): scheme is keyof typeof SCHEMES =>
 
 const CREDENTIAL = /^(\S+) +(\S+)$/;
 
+type PresentedCredential = Readonly<
+  { scheme: keyof typeof SCHEMES; value: string }
+>;
+
+export const readCredential = (
+  authorization: string | undefined,
+): PresentedCredential | undefined => {
+  const [, scheme = "", value = ""] = authorization?.match(CREDENTIAL) ?? [];
+  const lowerCase = scheme.toLowerCase();
+  return isScheme(lowerCase) ? { scheme: lowerCase, value } : undefined;
+};
+
 export const authenticateRequest = (
   database: Database,
   { authorization, now }: Readonly<
     { authorization?: string; now: Temporal.Instant }
   >,
 ): Promise<Authentication> => {
-  const [, scheme = "", value = ""] = authorization?.match(CREDENTIAL) ?? [];
-  const lowerCase = scheme.toLowerCase();
-  return isScheme(lowerCase)
-    ? SCHEMES[lowerCase](database, { value, now })
+  const credential = readCredential(authorization);
+  return credential
+    ? SCHEMES[credential.scheme](database, { value: credential.value, now })
     : Promise.resolve({ outcome: "missing" });
 };

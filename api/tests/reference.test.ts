@@ -26,6 +26,7 @@ const COMMAND_STATUSES = [
   "410",
   "412",
   "428",
+  "429",
 ];
 
 Deno.test("Given the description of v2, when an integration client reads it, then each operation documents every status it answers", async () => {
@@ -44,14 +45,22 @@ Deno.test("Given the description of v2, when an integration client reads it, the
       "404",
       "410",
       "422",
+      "429",
     ],
     "GET /v2/tickets/{id}": ["200", "304", "401", "403", "404", "410"],
     "GET /v2/lines": ["200", "401", "403"],
     "GET /v2/members": ["200"],
-    "POST /v2/demo-sessions": ["201", "400", "404"],
+    "POST /v2/demo-sessions": ["201", "400", "404", "429"],
     "GET /v2/me": ["200", "401", "403"],
     "GET /v2/huddles/current": ["200", "401", "403"],
-    "POST /v2/huddles/current/end": ["200", "201", "400", "401", "403"],
+    "POST /v2/huddles/current/end": [
+      "200",
+      "201",
+      "400",
+      "401",
+      "403",
+      "429",
+    ],
     "POST /v2/tickets/{id}/take-on": COMMAND_STATUSES,
     "POST /v2/tickets/{id}/resolve": COMMAND_STATUSES,
     "POST /v2/tickets/{id}/effectiveness-verification": [
@@ -64,6 +73,7 @@ Deno.test("Given the description of v2, when an integration client reads it, the
       "410",
       "412",
       "428",
+      "429",
     ],
   });
 });

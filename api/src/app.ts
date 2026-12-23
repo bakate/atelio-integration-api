@@ -12,10 +12,11 @@ import type { Settings } from "./settings.ts";
 import { traceRequest } from "./tracing.ts";
 import { V2_OPERATIONS } from "./v2-operations.ts";
 import { serveV1 } from "./v1-proxy.ts";
+import { limitWrites } from "./write-limits.ts";
 
 export const createApp = (
   database: Database,
-  { v1, appOrigin }: Settings,
+  { v1, appOrigin, clock }: Settings,
 ) =>
   routeOperations(
     new Hono()
@@ -25,5 +26,5 @@ export const createApp = (
       .all("/v1/*", serveV1(v1))
       .get(DESCRIPTION_PATH, (context) => context.json(V2_DESCRIPTION))
       .get(REFERENCE_PATH, serveReference),
-    { operations: V2_OPERATIONS, database },
+    { operations: V2_OPERATIONS, database, limitWrites: limitWrites(clock) },
   );

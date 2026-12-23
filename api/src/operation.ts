@@ -1,8 +1,9 @@
-import type { Context, Hono } from "hono";
+import type { Context, Hono, MiddlewareHandler } from "hono";
 import type { H } from "hono/types";
 import type { Database } from "./database.ts";
-import { type Problem, PROBLEM_CONTENT_TYPE } from "./problem.ts";
+import { type Problem, PROBLEM_CONTENT_TYPE, v2Problems } from "./problem.ts";
 import type { Permission } from "./scope.ts";
+import { RETRY_AFTER_HEADER, WRITE_LIMITS } from "./write-limits.ts";
 
 export type SecurityScheme = "apiKey" | "demoSession";
 
@@ -34,17 +35,40 @@ export type Operation = Readonly<{
   serve: (database: Database) => Array<H>;
 }>;
 
+// Every write of v2 is limited, and no read (ADR 0021).
+const isWrite = (method: Operation["method"]): boolean => method === "POST";
+
 export const routeOperations = (
   app: Hono,
-  { operations, database }: Readonly<
-    { operations: ReadonlyArray<Operation>; database: Database }
-  >,
+  { operations, database, limitWrites }: Readonly<{
+    operations: ReadonlyArray<Operation>;
+    database: Database;
+    limitWrites: MiddlewareHandler;
+  }>,
 ): Hono => {
   for (const { method, path, serve } of operations) {
-    app.on(method, [path], ...serve(database));
+    const limits = isWrite(method) ? [limitWrites] : [];
+    app.on(method, [path], ...limits, ...serve(database));
   }
   return app;
 };
+
+const describeLimitedWrite = (
+  described: OperationDescription,
+): OperationDescription => ({
+  ...described,
+  responses: {
+    ...described.responses,
+    "429": {
+      ...problemExample(
+        v2Problems.tooManyWrites("address", WRITE_LIMITS.address),
+      ),
+      headers: {
+        [RETRY_AFTER_HEADER]: { $ref: "#/components/headers/RetryAfter" },
+      },
+    },
+  },
+});
 
 const openApiPath = (path: string): string => path.replace(/:(\w+)/g, "{$1}");
 
@@ -57,7 +81,7 @@ export const describePaths = (operations: ReadonlyArray<Operation>) =>
       Object.fromEntries(
         sharing.map(({ method, described }) => [
           method.toLowerCase(),
-          described,
+          isWrite(method) ? describeLimitedWrite(described) : described,
         ]),
       ),
     ]),

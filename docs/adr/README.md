@@ -22,3 +22,4 @@
 | [0018](0018-etag-is-the-update-time.md) | A ticket's ETag is its update time | Accepted |
 | [0019](0019-a-report-claims-its-idempotency-key-first.md) | A report claims its idempotency key before its ticket | Accepted |
 | [0020](0020-a-sent-report-waits-in-the-send-queue-unchanged.md) | A sent report waits in the send queue, unchanged, never in the form | Accepted |
+| [0021](0021-writes-limited-in-memory-and-reset-every-night.md) | Writes limited in the entry point's memory, and the demonstration reset every night | Accepted |

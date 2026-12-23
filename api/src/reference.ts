@@ -7,6 +7,7 @@ import { VERIFICATION_OUTCOMES } from "./ticket-commands.ts";
 import { TICKETS_READ } from "./ticket-operations.ts";
 import { V1_DEPRECATION } from "./v1-proxy.ts";
 import { V2_OPERATIONS } from "./v2-operations.ts";
+import { WRITE_LIMITS } from "./write-limits.ts";
 
 export const DESCRIPTION_PATH = "/v2/openapi.json";
 export const REFERENCE_PATH = "/v2/reference";
@@ -56,6 +57,15 @@ the version the member read: a ticket changed since answers **412** with its cur
 nothing is done, so no one overwrites a colleague's change without knowing. A command the ticket's
 state does not allow answers **409**.
 
+## Limits
+
+The demonstration is public, so its writes, every \`POST\`, are limited: ${
+  WRITE_LIMITS["demo session"].writes
+} a minute per demo session,
+${WRITE_LIMITS.address.writes} per address, and ${WRITE_LIMITS.demonstration.writes} for the whole demonstration. Beyond one of them a write
+answers **429**, and does nothing: send it again after the seconds of \`Retry-After\`. Reads are not
+limited.
+
 ## Errors
 
 Every error is a problem (RFC 9457), \`${PROBLEM_CONTENT_TYPE}\`. Rely on its \`status\`: the
@@ -82,6 +92,11 @@ export const V2_DESCRIPTION = {
       demoSession: { type: "http", scheme: "Member" },
     },
     headers: {
+      RetryAfter: {
+        description:
+          "The seconds to wait before the limit of writes accepts one again.",
+        schema: { type: "integer", minimum: 1 },
+      },
       ETag: {
         description:
           "The version of the ticket: its `updated_at`, quoted. It changes with every change of the ticket. Send it back in `If-None-Match` to read, or `If-Match` to act.",

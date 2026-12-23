@@ -1,9 +1,7 @@
 import { connectNamingTarget } from "@atelio/api/database";
-import { loadDemonstration } from "./load-history.ts";
+import { DEMONSTRATION_SEED, loadDemonstration } from "./load-history.ts";
 
-const DEFAULT_SEED = "42";
-
-const seed = Number(Deno.args[0] ?? DEFAULT_SEED);
+const seed = Number(Deno.args[0] ?? DEMONSTRATION_SEED);
 if (!Number.isInteger(seed)) {
   console.error("Usage: deno task load [seed], where the seed is an integer.");
   Deno.exit(1);

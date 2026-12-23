@@ -57,6 +57,8 @@ export const loadHistory = (
     `);
   });
 
+export const DEMONSTRATION_SEED = 42;
+
 /** Loads the history of the seed placed on today, as the demonstration shows it. */
 export const loadDemonstration = async (
   database: Database,

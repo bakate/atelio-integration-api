@@ -9,10 +9,12 @@
   "imports": {
     "@std/assert": "jsr:@std/assert@^1.0.19",
     "@std/encoding": "jsr:@std/encoding@^1.0.10",
-    "drizzle-orm": "npm:drizzle-orm@^0.45.4"
+    "drizzle-orm": "npm:drizzle-orm@^0.45.4",
+    "zod": "npm:zod@^4.0.0"
   },
   "tasks": {
     "load": "deno run --allow-net --allow-env --deny-sys=homedir src/main.ts",
-    "empty": "deno run --allow-net --allow-env --deny-sys=homedir src/empty.ts"
+    "empty": "deno run --allow-net --allow-env --deny-sys=homedir src/empty.ts",
+    "reset": "deno run --allow-net --allow-env --deny-sys=homedir src/reset.ts"
   }
 }
