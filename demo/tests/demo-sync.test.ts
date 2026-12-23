@@ -26,7 +26,7 @@ Deno.test("Given a seed, when demo-sync runs twice with it, then it reports the 
   assertEquals(second, first);
 });
 
-Deno.test("Given a seed, when demo-sync has run, then the database holds the seeded history again, without the writer's changes or an API key", async () => {
+Deno.test("Given a seed, when demo-sync has run, then the database holds the seeded history again, placed on today, without the writer's changes or an API key", async () => {
   await using system = await createSystemUnderTest();
 
   await system.runDemoSync(SEED);

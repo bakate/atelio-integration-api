@@ -25,19 +25,30 @@ export const node = pgTable("node", {
   path: text().notNull(),
 });
 
+/** In SQCDP order, the order a huddle reviews them in. */
+export const CATEGORIES = [
+  "safety",
+  "quality",
+  "cost",
+  "delivery",
+  "people",
+] as const;
+
 export const ticket = pgTable("ticket", {
   id: bigint({ mode: "number" }).primaryKey(),
   nodeId: bigint("node_id", { mode: "number" }).notNull().references(() =>
     node.id
   ),
-  category: text({ enum: ["safety", "quality", "cost", "delivery", "people"] })
-    .notNull(),
+  category: text({ enum: CATEGORIES }).notNull(),
   title: text().notNull(),
   state: text({ enum: ["reported", "taken_on", "resolved", "closed"] })
     .notNull(),
   reportedAt: time("reported_at").notNull(),
   updatedAt: time("updated_at").notNull(),
   deletedAt: time("deleted_at"),
+  ownerId: bigint("owner_id", { mode: "number" }).references(
+    (): AnyPgColumn => member.id,
+  ),
 });
 
 export const PERMISSIONS = [
@@ -61,6 +72,19 @@ export const member = pgTable("member", {
   ),
   name: text().notNull(),
   role: text({ enum: ROLES }).notNull(),
+});
+
+export const huddle = pgTable("huddle", {
+  id: bigint({ mode: "number" }).primaryKey().generatedByDefaultAsIdentity(),
+  nodeId: bigint("node_id", { mode: "number" }).notNull().references(() =>
+    node.id
+  ),
+  ranById: bigint("ran_by_id", { mode: "number" }).notNull().references(() =>
+    member.id
+  ),
+  endedAt: time("ended_at").notNull(),
+  cursorUpdatedAt: time("cursor_updated_at").notNull(),
+  cursorTicketId: bigint("cursor_ticket_id", { mode: "number" }).notNull(),
 });
 
 export const apiKey = pgTable("api_key", {

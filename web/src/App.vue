@@ -1,9 +1,19 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
+import { actingMember } from "./entry-point/v2.ts";
+import HuddleScreen from "./huddle/HuddleScreen.vue";
 import MemberPicker from "./members/MemberPicker.vue";
 import OpeningStatus from "./shop-floor/OpeningStatus.vue";
 
+const HUDDLES_RUN = "huddles:run";
+
 const { t } = useI18n();
+const teamLead = computed(() =>
+  actingMember.value?.permissions.includes(HUDDLES_RUN)
+    ? actingMember.value
+    : undefined,
+);
 </script>
 
 <template>
@@ -11,6 +21,11 @@ const { t } = useI18n();
     <h1 class="app__title">{{ t("app.title") }}</h1>
     <OpeningStatus>
       <MemberPicker />
+      <HuddleScreen
+        v-if="teamLead"
+        :key="teamLead.id"
+        :zone="teamLead.branch.name"
+      />
     </OpeningStatus>
   </main>
 </template>

@@ -1,6 +1,7 @@
 import { apiKey, ticket } from "@atelio/api/schema";
 import { startEntryPoint } from "@atelio/api/testing/v1";
 import { generateHistory, type Ticket } from "@atelio/generator";
+import { placeHistoryOn } from "@atelio/generator/place-history";
 import { type DemoReport, runDemoSync } from "../src/demo-sync.ts";
 
 const ORGANISATION_TOKEN = "demo-token";
@@ -36,7 +37,11 @@ export const createSystemUnderTest = async () => {
         seed,
       }),
     countTicketsChangedSinceTheSeed: async (seed: number): Promise<number> => {
-      const seeded = new Set(generateHistory(seed).tickets.map(versionOf));
+      const { tickets } = placeHistoryOn(
+        generateHistory(seed),
+        Temporal.Now.plainDateISO("UTC"),
+      );
+      const seeded = new Set(tickets.map(versionOf));
       const stored = new Set(
         (await database.select().from(ticket)).map(versionOf),
       );

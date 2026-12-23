@@ -115,6 +115,8 @@ cd generator
 deno task load                # the same rows each time; another seed: deno task load 7
 ```
 
+The rows are the same, but placed on the day you load them: every time moves by whole days, so that the zones' last huddle ended yesterday at 08:30 UTC, and the demonstration zone's huddle has 14 tickets to review among 300.
+
 Then serve v1 on that history, on the port the entry point forwards to:
 
 ```bash
@@ -192,7 +194,7 @@ ORGANISATION_TOKEN='<token>' deno task demo-sync https://atelio-entry-point.onre
 
 Its first line names the database it writes to: check that it reads `Writing to the database neondb on <your Neon host>, from DATABASE_URL.` A line that ends `the local default, because DATABASE_URL is not set.` means the export did not reach the command.
 
-When it ends, even on a failure, `demo-sync` loads the seeded history again: the writer's changes are gone, and so is every API key. Issue the keys again afterwards, as in step 3 of the deployment.
+When it ends, even on a failure, `demo-sync` loads the seeded history again: the writer's changes are gone, and so is every API key. Issue the keys again afterwards, as in step 3 of the deployment. It syncs milestone 1's tickets only, without those added to calibrate the demonstration zone's huddle, so that its counts stay those of milestone 1. The history it leaves is placed on today, as `deno task load` places it.
 
 A ticket is **lost** when the sync never returned it, **duplicated** when it returned the same version twice (a newer version is not a duplicate), and a **ghost** when it was deleted but the copy still holds it. The same seed gives the same counts; the command fails if v2 counts any.
 

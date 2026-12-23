@@ -1,6 +1,6 @@
 import { assertExists } from "@std/assert";
 import { issueApiKey } from "@atelio/api/api-keys";
-import { apiKey, member, node, ticket } from "@atelio/api/schema";
+import { apiKey, huddle, member, node, ticket } from "@atelio/api/schema";
 import { openTestDatabase } from "@atelio/api/testing";
 import type { History } from "../src/generate-history.ts";
 import { loadHistory } from "../src/load-history.ts";
@@ -31,6 +31,7 @@ export const createSystemUnderTest = async () => {
     countKeys: (): Promise<number> => database.$count(apiKey),
     readStoredHistory: async (): Promise<History> => {
       const tickets = await database.select().from(ticket).orderBy(ticket.id);
+      const huddles = await database.select().from(huddle).orderBy(huddle.id);
       return {
         nodes: await database.select().from(node).orderBy(node.id),
         members: await database.select().from(member).orderBy(member.id),
@@ -39,6 +40,11 @@ export const createSystemUnderTest = async () => {
           reportedAt: isoTime(row.reportedAt),
           updatedAt: isoTime(row.updatedAt),
           deletedAt: row.deletedAt && isoTime(row.deletedAt),
+        })),
+        huddles: huddles.map((row) => ({
+          ...row,
+          endedAt: isoTime(row.endedAt),
+          cursorUpdatedAt: isoTime(row.cursorUpdatedAt),
         })),
       };
     },

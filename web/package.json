@@ -19,6 +19,7 @@
     "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test"
   },
   "dependencies": {
+    "@lucide/vue": "^1.96.0",
     "reka-ui": "^2.12.0",
     "vue": "^3.5.48",
     "vue-i18n": "^11.5.3",

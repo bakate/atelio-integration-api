@@ -3,6 +3,7 @@
   "exports": {
     ".": "./src/generate-history.ts",
     "./load-history": "./src/load-history.ts",
+    "./place-history": "./src/place-history.ts",
     "./random": "./src/random.ts"
   },
   "imports": {

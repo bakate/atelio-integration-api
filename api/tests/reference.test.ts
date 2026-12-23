@@ -1,5 +1,6 @@
 import { assert, assertArrayIncludes, assertEquals } from "@std/assert";
 import type { Permission } from "../src/scope.ts";
+import { HUDDLES_RUN } from "../src/huddles.ts";
 import { DESCRIPTION_PATH } from "../src/reference.ts";
 import { SYNC_REQUEST_ERRORS } from "../src/ticket-sync.ts";
 import { createSystemUnderTest } from "./reference.system.ts";
@@ -25,10 +26,11 @@ Deno.test("Given the description of v2, when an integration client reads it, the
     "GET /v2/members": ["200"],
     "POST /v2/demo-sessions": ["201", "400", "404"],
     "GET /v2/me": ["200", "401", "403"],
+    "GET /v2/huddles/current": ["200", "401", "403"],
   });
 });
 
-Deno.test("Given the description of v2, when a client reads it, then each ticket operation asks for tickets:read, from an API key or a demo session", async () => {
+Deno.test("Given the description of v2, when a client reads it, then each ticket operation asks for tickets:read, from an API key or a demo session, and the huddle for huddles:run, from a demo session", async () => {
   await using system = await createSystemUnderTest();
 
   const { schemes, byOperation } = await system.readDocumentedSecurity();
@@ -48,6 +50,7 @@ Deno.test("Given the description of v2, when a client reads it, then each ticket
     "GET /v2/members": [],
     "POST /v2/demo-sessions": [],
     "GET /v2/me": [{ demoSession: [] }],
+    "GET /v2/huddles/current": [{ demoSession: [HUDDLES_RUN] }],
   });
 });
 

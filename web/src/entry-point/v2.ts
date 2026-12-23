@@ -21,6 +21,7 @@ export const Member = z.object({
   id: z.number(),
   name: z.string(),
   role: z.enum(ROLES),
+  permissions: z.array(z.string()),
   branch: z.object({ name: z.string() }),
 });
 

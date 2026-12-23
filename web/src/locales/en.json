@@ -26,5 +26,33 @@
     },
     "acting": "You act as {member}.",
     "pickingFailed": "The member could not be picked. Try again."
+  },
+  "huddle": {
+    "title": "Today's huddle",
+    "zone": "What matters today in {zone}.",
+    "reading": "Reading the huddle…",
+    "readingFailed": "The huddle could not be read.",
+    "retry": "Read it again",
+    "toReview": "To review",
+    "groups": {
+      "new": "New since the last huddle",
+      "stalled": "Stalled",
+      "verificationDue": "Verification due",
+      "deleted": "Deleted since the last huddle"
+    },
+    "empty": {
+      "new": "No ticket reported since the last huddle.",
+      "stalled": "No ticket stalled.",
+      "verificationDue": "No verification due.",
+      "deleted": "No ticket deleted since the last huddle."
+    },
+    "categories": {
+      "safety": "Safety",
+      "quality": "Quality",
+      "cost": "Cost",
+      "delivery": "Delivery",
+      "people": "People"
+    },
+    "others": "No other ticket of the zone. | {count} other ticket of the zone, unchanged. | {count} other tickets of the zone, unchanged."
   }
 }

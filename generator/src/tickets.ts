@@ -15,17 +15,20 @@ export type Ticket = Readonly<{
   reportedAt: string;
   updatedAt: string;
   deletedAt: string | null;
+  ownerId: number | null;
 }>;
+
+export type UnownedTicket = Omit<Ticket, "ownerId">;
 
 type Change = Readonly<{ state: State; at: number }>;
 
 const HOUR = 60 * 60 * 1000;
-const DAY = 24 * HOUR;
+export const DAY = 24 * HOUR;
 
-// Fixed, so that the same seed gives the same rows whatever the day it runs.
-const HISTORY_END =
+/** Fixed, so that the same seed gives the same rows whatever the day it runs: the start of its today. */
+export const HISTORY_END =
   Temporal.Instant.from("2026-12-20T00:00:00Z").epochMilliseconds;
-const HISTORY_DAYS = 90;
+export const HISTORY_DAYS = 90;
 const HISTORY_START = HISTORY_END - HISTORY_DAYS * DAY;
 
 const MAXIMUM_TICKETS_PER_SITE_AND_DAY = 3;
@@ -33,7 +36,7 @@ const LINE_SHARE = 0.8;
 const DELETED_SHARE = 0.04;
 const REFUTED_SHARE = 0.15;
 
-const DEVIATIONS: ReadonlyArray<
+export const DEVIATIONS: ReadonlyArray<
   Readonly<{ category: Category; title: string }>
 > = [
   { category: "safety", title: "Guard rail missing" },
@@ -51,7 +54,7 @@ const DEVIATIONS: ReadonlyArray<
 ];
 
 /** Always three decimals, so that every time of the history has the same format. */
-const isoTime = (epochMilliseconds: number): string =>
+export const isoTime = (epochMilliseconds: number): string =>
   Temporal.Instant.fromEpochMilliseconds(epochMilliseconds)
     .toString({ smallestUnit: "millisecond" });
 
@@ -96,7 +99,7 @@ const generateTicket = (
   { siteNodes, dayStart }: Readonly<
     { siteNodes: ReadonlyArray<Node>; dayStart: number }
   >,
-): Omit<Ticket, "id"> => {
+): Omit<UnownedTicket, "id"> => {
   const lines = siteNodes.filter((node) => node.level === "line");
   const node = pick(random, random() < LINE_SHARE ? lines : siteNodes);
   const reportedAt = dayStart +
@@ -122,7 +125,7 @@ const generateTicket = (
 export const generateTickets = (
   random: Random,
   nodes: ReadonlyArray<Node>,
-): ReadonlyArray<Ticket> => {
+): ReadonlyArray<UnownedTicket> => {
   const branches = nodes
     .filter((node) => node.level === "site")
     .map((site) => nodes.filter((node) => node.path.startsWith(site.path)));

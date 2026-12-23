@@ -83,6 +83,7 @@ class Ticket(models.Model):
     # transaction that writes it, as other sessions see it start (ADR 0005).
     updated_at = models.DateTimeField(db_default=ClockTime())
     deleted_at = models.DateTimeField(null=True)
+    owner = models.ForeignKey("Member", models.PROTECT, null=True, related_name="owned_tickets")
 
     class Meta:
         db_table = "ticket"
@@ -128,6 +129,24 @@ class Member(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class Huddle(models.Model):
+    """A huddle of a branch that ended, and the cursor of v2's sync it reached (ADR 0005)."""
+
+    id = models.BigAutoField(primary_key=True)
+    node = models.ForeignKey(Node, models.PROTECT, related_name="huddles")
+    ran_by = models.ForeignKey(Member, models.PROTECT, related_name="huddles_run")
+    ended_at = models.DateTimeField()
+    cursor_updated_at = models.DateTimeField()
+    cursor_ticket_id = models.BigIntegerField()
+
+    class Meta:
+        db_table = "huddle"
+        indexes = [models.Index(fields=["node", "ended_at"], name="huddle_latest_of_a_branch")]
+
+    def __str__(self):
+        return f"{self.node} at {self.ended_at}"
 
 
 class ApiKey(models.Model):

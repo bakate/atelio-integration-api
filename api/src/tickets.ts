@@ -21,17 +21,19 @@ export type Ticket = Readonly<{
 
 export type Tombstone = Readonly<{ id: number; deleted_at: string }>;
 
+export const presentTicket = (row: StoredTicket): Ticket => ({
+  id: row.id,
+  node_id: row.nodeId,
+  category: row.category,
+  title: row.title,
+  state: row.state,
+  reported_at: isoTime(row.reportedAt),
+  updated_at: isoTime(row.updatedAt),
+});
+
 export const presentChange = (row: StoredTicket): Ticket | Tombstone =>
   row.deletedAt === null
-    ? {
-      id: row.id,
-      node_id: row.nodeId,
-      category: row.category,
-      title: row.title,
-      state: row.state,
-      reported_at: isoTime(row.reportedAt),
-      updated_at: isoTime(row.updatedAt),
-    }
+    ? presentTicket(row)
     : { id: row.id, deleted_at: isoTime(row.deletedAt) };
 
 export const TicketId = z.string().regex(/^[1-9]\d*$/).transform(Number)
