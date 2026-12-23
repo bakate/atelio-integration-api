@@ -6,4 +6,6 @@
     "directory": "./dist",
     "not_found_handling": "single-page-application",
   },
+  // Each branch is built with `wrangler preview`, which needs this block, even empty.
+  "previews": {},
 }

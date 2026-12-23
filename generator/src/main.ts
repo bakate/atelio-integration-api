@@ -18,5 +18,5 @@ try {
   await close();
 }
 console.log(
-  `Seed ${seed}: loaded ${history.nodes.length} nodes and ${history.tickets.length} tickets.`,
+  `Seed ${seed}: loaded ${history.nodes.length} nodes, ${history.tickets.length} tickets and ${history.members.length} members.`,
 );

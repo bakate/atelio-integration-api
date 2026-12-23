@@ -4,7 +4,7 @@ import { createSystemUnderTest } from "./load-history.system.ts";
 
 const history = generateHistory(42);
 
-Deno.test("Given a history, when it is loaded, then the database holds its nodes, tickets and tombstones", async () => {
+Deno.test("Given a history, when it is loaded, then the database holds its nodes, tickets, tombstones and members", async () => {
   await using system = await createSystemUnderTest();
 
   await system.loadHistory(history);

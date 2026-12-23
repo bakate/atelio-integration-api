@@ -1,15 +1,15 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { encodeBase64Url, encodeHex } from "@std/encoding";
 import type { Database } from "./database.ts";
-import { apiKey, node, type PERMISSIONS } from "./schema.ts";
+import { type API_KEY_PERMISSIONS, apiKey, node } from "./schema.ts";
 
-export type Permission = (typeof PERMISSIONS)[number];
+export type ApiKeyPermission = (typeof API_KEY_PERMISSIONS)[number];
 
 /** Never holds the key: the database keeps only its hash. */
 export type ApiKey = Readonly<{
   id: number;
   integrationClient: string;
-  permissions: ReadonlyArray<Permission>;
+  permissions: ReadonlyArray<ApiKeyPermission>;
   scopeNodeId: number;
 }>;
 

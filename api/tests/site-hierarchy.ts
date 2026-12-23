@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { Database } from "../src/database.ts";
-import { node, ticket } from "../src/schema.ts";
+import type { Role } from "../src/members.ts";
+import { member, node, ticket } from "../src/schema.ts";
 
 type StoredNode = typeof node.$inferSelect;
 
@@ -72,6 +73,22 @@ export const takeOnTicketOn = async (
 ): Promise<void> => {
   await database.update(ticket).set({ state: "taken_on" })
     .where(eq(ticket.id, nodeIdOf(name)));
+};
+
+export type EnrolledMember = Readonly<{ id: number }>;
+
+export const MEMBER_NAME = "Camille Martin";
+
+export const enrolMember = async (
+  database: Database,
+  { role, node }: Readonly<{ role: Role; node: NodeName }>,
+): Promise<EnrolledMember> => {
+  const [enrolled] = await database.insert(member).values({
+    name: MEMBER_NAME,
+    role,
+    nodeId: nodeIdOf(node),
+  }).returning({ id: member.id });
+  return enrolled;
 };
 
 export const createSiteHierarchy = async (database: Database) => {

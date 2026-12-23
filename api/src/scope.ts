@@ -1,6 +1,7 @@
 import { type SQL, sql } from "drizzle-orm";
-import type { Permission } from "./api-keys.ts";
-import { node, ticket } from "./schema.ts";
+import { node, type PERMISSIONS, ticket } from "./schema.ts";
+
+export type Permission = (typeof PERMISSIONS)[number];
 
 declare const authorized: unique symbol;
 
