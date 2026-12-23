@@ -1,4 +1,3 @@
-import { etag } from "hono/etag";
 import { createFactory } from "hono/factory";
 import { API_KEY_EXPECTED } from "./authentication.ts";
 import type { Database } from "./database.ts";
@@ -23,23 +22,25 @@ import {
   TicketId,
   type Tombstone,
 } from "./tickets.ts";
+import { versionTag } from "./ticket-version.ts";
 import { traceCompletedSync } from "./tracing.ts";
 
 const factory = createFactory();
 
 export const TICKETS_READ: Permission = "tickets:read";
 
-const TICKET_EXAMPLE: Ticket = {
+export const TICKET_EXAMPLE: Ticket = {
   id: 1042,
   node_id: 57,
   category: "safety",
   title: "Guard rail missing",
   state: "taken_on",
+  owner_id: 12,
   reported_at: "2026-11-03T07:42:00Z",
   updated_at: "2026-11-04T13:05:12.418Z",
 };
 
-const TOMBSTONE_EXAMPLE: Tombstone = {
+export const TOMBSTONE_EXAMPLE: Tombstone = {
   id: 977,
   deleted_at: "2026-11-05T09:12:44.031Z",
 };
@@ -198,8 +199,6 @@ const readTicketOperation: Operation = {
   serve: (database) =>
     factory.createHandlers(
       ...readTickets(database),
-      // The body holds `updated_at`, which a trigger moves on every change (ADR 0007).
-      etag(),
       async (context) => {
         const id = TicketId.safeParse(context.req.param("id"));
         const found = id.success
@@ -211,6 +210,11 @@ const readTicketOperation: Operation = {
         if (!found) {
           // Unknown and outside the scope answer alike, so a key cannot learn that a ticket exists.
           return answerProblem(context, v2Problems.unknownTicket);
+        }
+        const tag = versionTag(found);
+        context.header("ETag", tag);
+        if (context.req.header("If-None-Match") === tag) {
+          return context.body(null, 304);
         }
         return context.json(found, "deleted_at" in found ? 410 : 200);
       },

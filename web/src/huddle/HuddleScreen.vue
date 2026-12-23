@@ -12,8 +12,10 @@ import {
   type Category,
   HUDDLE_GROUPS,
   type HuddleGroup,
+  type TicketState,
 } from "./current-huddle.ts";
-import { useHuddle } from "./use-huddle.ts";
+import type { TicketAction } from "./ticket-actions.ts";
+import { type ActionNotice, useHuddle } from "./use-huddle.ts";
 
 defineProps<{ zone: string }>();
 
@@ -46,10 +48,49 @@ const CATEGORY_NAMES = {
   people: "huddle.categories.people",
 } as const satisfies Record<Category, string>;
 
+const STATE_NAMES = {
+  reported: "huddle.states.reported",
+  taken_on: "huddle.states.takenOn",
+  resolved: "huddle.states.resolved",
+  closed: "huddle.states.closed",
+} as const satisfies Record<TicketState, string>;
+
+const STATES_IN_SENTENCE = {
+  reported: "huddle.statesInSentence.reported",
+  taken_on: "huddle.statesInSentence.takenOn",
+  resolved: "huddle.statesInSentence.resolved",
+  closed: "huddle.statesInSentence.closed",
+} as const satisfies Record<TicketState, string>;
+
+const ACTION_NAMES = {
+  "take on": "huddle.actions.takeOn",
+  resolve: "huddle.actions.resolve",
+  verified: "huddle.actions.verified",
+  refuted: "huddle.actions.refuted",
+} as const satisfies Record<TicketAction, string>;
+
+const NOTICES = {
+  applied: "huddle.notices.applied",
+  "changed by a colleague": "huddle.notices.changedByAColleague",
+  "not allowed": "huddle.notices.notAllowed",
+  deleted: "huddle.notices.deleted",
+  failed: "huddle.notices.failed",
+} as const satisfies Record<ActionNotice["outcome"], string>;
+
 const { t, d } = useI18n();
-const { reading, read, ending, end } = useHuddle();
+const { reading, read, ending, end, ticketView, act } = useHuddle();
 
 const groupId = (group: HuddleGroup) => `huddle-${group}`;
+const titleId = (ticketId: number) => `huddle-ticket-${ticketId}`;
+
+const describeNotice = (notice: ActionNotice | undefined) => {
+  if (notice === undefined) return "";
+  return "state" in notice
+    ? t(NOTICES[notice.outcome], {
+        state: t(STATES_IN_SENTENCE[notice.state]),
+      })
+    : t(NOTICES[notice.outcome]);
+};
 </script>
 
 <template>
@@ -112,10 +153,42 @@ const groupId = (group: HuddleGroup) => `huddle-${group}`;
               :key="ticket.id"
               class="huddle__ticket"
             >
-              <span class="huddle__category" :data-category="ticket.category">{{
-                t(CATEGORY_NAMES[ticket.category])
-              }}</span>
-              <span>{{ ticket.title }}</span>
+              <div class="huddle__ticket-summary">
+                <span
+                  class="huddle__category"
+                  :data-category="ticket.category"
+                  >{{ t(CATEGORY_NAMES[ticket.category]) }}</span
+                >
+                <span :id="titleId(ticket.id)" class="huddle__ticket-title">{{
+                  ticket.title
+                }}</span>
+                <span v-if="'state' in ticket" class="huddle__state">{{
+                  t(STATE_NAMES[ticket.state])
+                }}</span>
+              </div>
+              <template v-if="'state' in ticket">
+                <div
+                  v-if="ticketView(ticket).actions.length > 0"
+                  class="huddle__actions"
+                >
+                  <AppButton
+                    v-for="action in ticketView(ticket).actions"
+                    :key="action"
+                    :aria-disabled="ticketView(ticket).busy"
+                    :aria-describedby="titleId(ticket.id)"
+                    @click="act(ticket, action)"
+                    >{{ t(ACTION_NAMES[action]) }}</AppButton
+                  >
+                </div>
+                <p
+                  v-if="ticketView(ticket).notice"
+                  role="status"
+                  class="huddle__notice"
+                  :data-outcome="ticketView(ticket).notice?.outcome"
+                >
+                  {{ describeNotice(ticketView(ticket).notice) }}
+                </p>
+              </template>
             </li>
           </ul>
           <p v-else class="huddle__empty">{{ t(GROUP_EMPTY[group]) }}</p>
@@ -275,13 +348,45 @@ const groupId = (group: HuddleGroup) => `huddle-${group}`;
 }
 
 .huddle__ticket {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
+  display: grid;
+  gap: var(--space-2);
   min-block-size: var(--touch-target);
   padding: var(--space-2) var(--space-3);
   background: var(--colour-surface);
   border-radius: var(--radius);
+}
+
+.huddle__ticket-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.huddle__ticket-title {
+  flex: 1;
+}
+
+.huddle__state {
+  color: var(--colour-muted-ink);
+  font-size: 0.875rem;
+}
+
+.huddle__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.huddle__notice {
+  margin: 0;
+}
+
+.huddle__notice[data-outcome="changed by a colleague"],
+.huddle__notice[data-outcome="not allowed"],
+.huddle__notice[data-outcome="failed"] {
+  color: var(--colour-failed);
+  font-weight: var(--font-weight-strong);
 }
 
 .huddle__category {

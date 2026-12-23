@@ -11,10 +11,25 @@ export const CATEGORIES = [
 
 export type Category = (typeof CATEGORIES)[number];
 
-const HuddleTicket = z.object({
+export const TICKET_STATES = [
+  "reported",
+  "taken_on",
+  "resolved",
+  "closed",
+] as const;
+
+export type TicketState = (typeof TICKET_STATES)[number];
+
+const DeletedTicket = z.object({
   id: z.number(),
   category: z.enum(CATEGORIES),
   title: z.string(),
+});
+
+/** A ticket the huddle can act on, in the version it shows. */
+export const HuddleTicket = DeletedTicket.extend({
+  state: z.enum(TICKET_STATES),
+  updated_at: z.string(),
 });
 
 export type HuddleTicket = Readonly<z.infer<typeof HuddleTicket>>;
@@ -40,13 +55,28 @@ const CurrentHuddle = z.object({
   new: z.array(HuddleTicket),
   stalled: z.array(HuddleTicket),
   verification_due: z.array(HuddleTicket),
-  deleted: z.array(HuddleTicket),
+  deleted: z.array(DeletedTicket),
   other_count: z.number(),
   last_huddle: EndedHuddle.nullable(),
   cursor: z.string(),
 });
 
 export type CurrentHuddle = Readonly<z.infer<typeof CurrentHuddle>>;
+
+/** The huddle with this ticket in its new version, in the group it was shown in. */
+export const showNewVersion = (
+  huddle: CurrentHuddle,
+  ticket: HuddleTicket,
+): CurrentHuddle => {
+  const replaced = (shown: ReadonlyArray<HuddleTicket>) =>
+    shown.map((each) => (each.id === ticket.id ? ticket : each));
+  return {
+    ...huddle,
+    new: replaced(huddle.new),
+    stalled: replaced(huddle.stalled),
+    verification_due: replaced(huddle.verification_due),
+  };
+};
 
 export type HuddleReading = Readonly<
   { outcome: "read"; huddle: CurrentHuddle } | { outcome: "failed" }

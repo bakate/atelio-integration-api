@@ -18,6 +18,7 @@ Deno.test("Given a ticket on a line of a division, when a key scoped to the divi
     category: "safety",
     title: "Guard rail missing",
     state: "reported",
+    owner_id: null,
     reported_at: "2026-09-01T08:00:00Z",
     updated_at: "2026-09-01T08:00:00Z",
   });
