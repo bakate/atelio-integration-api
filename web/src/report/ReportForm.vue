@@ -8,9 +8,10 @@ import {
   TITLE_MAXIMUM_LENGTH,
 } from "./report-draft.ts";
 import type { Refusal } from "./reports.ts";
-import { type SendingState, useReportForm } from "./use-report-form.ts";
+import type { DraftNotice, QueuedReport } from "./send-queue.ts";
+import { useReportForm } from "./use-report-form.ts";
 
-const props = defineProps<{ memberNodeId: number }>();
+const props = defineProps<{ memberId: number; memberNodeId: number }>();
 
 const PROBLEM_MESSAGES = {
   "no category": "report.problems.noCategory",
@@ -19,17 +20,24 @@ const PROBLEM_MESSAGES = {
   "description too long": "report.problems.descriptionTooLong",
 } as const satisfies Record<DraftProblem, string>;
 
-const SENDING_MESSAGES = {
+const NOTICE_MESSAGES = {
   sending: "report.sending",
   recorded: "report.recorded",
-  failed: "report.failed",
-} as const satisfies Record<Exclude<SendingState["state"], "refused">, string>;
+  waiting: "report.waiting",
+} as const satisfies Record<Exclude<DraftNotice["state"], "refused">, string>;
 
 const REFUSAL_MESSAGES = {
   "session ended": "report.refusals.sessionEnded",
   "unknown line": "report.refusals.unknownLine",
   "invalid report": "report.refusals.invalidReport",
 } as const satisfies Record<Refusal, string>;
+
+const QUEUED_STATES = {
+  waiting: "report.queue.waiting",
+  sending: "report.queue.sending",
+  recorded: "report.queue.recorded",
+  refused: "report.queue.refused",
+} as const satisfies Record<QueuedReport["state"], string>;
 
 const LIMITS = {
   titleMaximum: TITLE_MAXIMUM_LENGTH,
@@ -44,17 +52,15 @@ const {
   title,
   description,
   problems,
-  sending,
+  notice,
+  queue,
   list,
   send,
-} = useReportForm(props.memberNodeId);
+} = useReportForm(props);
 
-const describeSending = (sending: SendingState) => {
-  if (sending.state === "refused") return t(REFUSAL_MESSAGES[sending.refusal]);
-  return t(
-    SENDING_MESSAGES[sending.state],
-    sending.state === "recorded" ? { title: sending.title } : {},
-  );
+const describeNotice = (notice: DraftNotice) => {
+  if (notice.state === "refused") return t(REFUSAL_MESSAGES[notice.refusal]);
+  return t(NOTICE_MESSAGES[notice.state], { title: notice.report.title });
 };
 </script>
 
@@ -123,9 +129,28 @@ const describeSending = (sending: SendingState) => {
         {{ t("report.send") }}
       </AppButton>
       <p class="report__sending" aria-live="polite">
-        <template v-if="sending">{{ describeSending(sending) }}</template>
+        <template v-if="notice">{{ describeNotice(notice) }}</template>
       </p>
     </form>
+    <section
+      v-if="queue.length > 0"
+      class="report__queue"
+      aria-labelledby="report-queue-heading"
+    >
+      <h3 id="report-queue-heading" class="report__queue-heading">
+        {{ t("report.queue.heading") }}
+      </h3>
+      <ul class="report__queued">
+        <li
+          v-for="queued in queue"
+          :key="queued.report.idempotencyKey"
+          :data-state="queued.state"
+        >
+          <span class="report__queued-title">{{ queued.report.title }}</span>
+          <span>{{ t(QUEUED_STATES[queued.state]) }}</span>
+        </li>
+      </ul>
+    </section>
   </section>
 </template>
 
@@ -222,6 +247,39 @@ const describeSending = (sending: SendingState) => {
   gap: var(--space-1);
   margin: 0;
   padding-inline-start: var(--space-6);
+}
+
+.report__queue {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.report__queue-heading {
+  margin: 0;
+  font-size: inherit;
+}
+
+.report__queued {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.report__queued > li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--colour-surface);
+  border-radius: var(--radius);
+}
+
+.report__queued-title {
+  font-weight: var(--font-weight-strong);
+  overflow-wrap: anywhere;
 }
 
 .report :deep(.report__send) {

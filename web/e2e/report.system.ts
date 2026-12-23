@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import type { Page } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
 import en from "../src/locales/en.json" with { type: "json" };
 import { TITLE_MAXIMUM_LENGTH } from "../src/report/report-draft.ts";
 
@@ -8,6 +8,10 @@ const [, BEFORE_BRANCH = ""] = en.members.member
   .split("{role}")
   .map((part) => part.split("{branch}")[0]);
 const [RECORDED_BEFORE = ""] = en.report.recorded.split("{title}");
+const [WAITING_BEFORE = ""] = en.report.waiting.split("{title}");
+const REPLAYED_WITHIN_MILLISECONDS = 15_000;
+const REPORTS = "**/v2/tickets";
+const failTheReport = (route: Route) => route.abort("internetdisconnected");
 
 export const TITLE_TOO_LONG = en.report.problems.titleTooLong.replace(
   "{titleMaximum}",
@@ -19,6 +23,11 @@ export const createSystemUnderTest = (page: Page) => {
   const report = page.getByRole("region", { name: en.report.heading });
   const huddle = page.getByRole("region", { name: en.huddle.title });
   const line = report.getByLabel(en.report.line);
+  const sentFromTheDevice = report.getByRole("region", {
+    name: en.report.queue.heading,
+  });
+  const queued = (title: string) =>
+    sentFromTheDevice.getByRole("listitem").filter({ hasText: title });
 
   const pick = async (role: string) => {
     const member = picker.getByRole("button", { name: role }).first();
@@ -48,28 +57,42 @@ export const createSystemUnderTest = (page: Page) => {
       await report.getByRole("radio", { name: en.categories.safety }).check();
       await report.getByLabel(en.report.titleLabel).fill(title);
     },
+    startReport: () =>
+      report.getByRole("radio", { name: en.categories.safety }).check(),
+    finishReport: (title: string) =>
+      report.getByLabel(en.report.titleLabel).fill(title),
+    // Without a service worker, out of scope, the app cannot load without network: going out of
+    // network cuts what reports need, v2's tickets.
+    goOutOfNetwork: () => page.route(REPORTS, failTheReport),
+    comeBackIntoNetwork: () => page.unroute(REPORTS, failTheReport),
+    sendAndSeeItWait: async () => {
+      await report.getByRole("button", { name: en.report.send }).click();
+      await report.getByText(WAITING_BEFORE).waitFor();
+    },
+    reloadAndPickTheSameOperator: async () => {
+      await page.reload();
+      await pick(en.members.roles.operator);
+    },
+    stateOfTheReportSent: async (title: string) =>
+      (await queued(title).textContent())?.replace(title, "").trim(),
+    waitUntilRecorded: (title: string) =>
+      queued(title)
+        .filter({ hasText: en.report.queue.recorded })
+        .waitFor({ timeout: REPLAYED_WITHIN_MILLISECONDS }),
     givenTheAnswerToTheNextReportIsLost: () =>
       page.route(
-        "**/v2/tickets",
+        REPORTS,
         async (route) => {
           await route.fetch();
           await route.abort();
         },
         { times: 1 },
       ),
-    sendAndSeeItFail: async () => {
-      await report.getByRole("button", { name: en.report.send }).click();
-      await report.getByText(en.report.failed).waitFor();
-    },
-    sendAgain: async () => {
-      await report.getByRole("button", { name: en.report.send }).click();
-      await report.getByText(RECORDED_BEFORE).waitFor();
-    },
+    send: () => report.getByRole("button", { name: en.report.send }).click(),
     sendWithADoubleTap: async () => {
       await report.getByRole("button", { name: en.report.send }).dblclick();
       await report.getByText(RECORDED_BEFORE).waitFor();
     },
-    send: () => report.getByRole("button", { name: en.report.send }).click(),
     problems: () => report.getByRole("alert"),
     sending: () => report.locator('[aria-live="polite"]'),
     newTicketsOfTheHuddleTitled: async (title: string) => {

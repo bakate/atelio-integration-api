@@ -19,14 +19,20 @@ export const listLinesToReportOn = async (): Promise<LinesReading> => {
     : { outcome: "failed" };
 };
 
-export type Refusal = "session ended" | "unknown line" | "invalid report";
+export const REFUSALS = [
+  "session ended",
+  "unknown line",
+  "invalid report",
+] as const;
+
+export type Refusal = (typeof REFUSALS)[number];
 
 /** Refused: v2 answered why it will not record the report; failed: it did not answer. */
 export type Sending = Readonly<
   { outcome: "recorded" | "failed" } | { outcome: "refused"; refusal: Refusal }
 >;
 
-const REFUSALS: Readonly<Partial<Record<number, Refusal>>> = {
+const REFUSAL_BY_STATUS: Readonly<Partial<Record<number, Refusal>>> = {
   401: "session ended",
   404: "unknown line",
   422: "invalid report",
@@ -47,6 +53,6 @@ export const sendReport = async ({
   });
   if (answer.outcome === "answered") return { outcome: "recorded" };
   const refusal =
-    answer.outcome === "refused" ? REFUSALS[answer.status] : undefined;
+    answer.outcome === "refused" ? REFUSAL_BY_STATUS[answer.status] : undefined;
   return refusal ? { outcome: "refused", refusal } : { outcome: "failed" };
 };

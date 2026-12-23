@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import en from "../src/locales/en.json" with { type: "json" };
 import { TITLE_MAXIMUM_LENGTH } from "../src/report/report-draft.ts";
 import { createSystemUnderTest, TITLE_TOO_LONG } from "./report.system.ts";
 
@@ -44,7 +45,7 @@ test("Given an operator, when they report a deviation with a double tap, then th
   expect(await system.newTicketsOfTheHuddleTitled(title)).toBe(1);
 });
 
-test("Given an operator whose report was recorded but whose answer was lost, when they send it again, then their team lead's next huddle shows one ticket, with no accessibility violation", async ({
+test("Given an operator whose report was recorded but whose answer was lost, when the send queue sends it again, then their team lead's next huddle shows one ticket, with no accessibility violation", async ({
   page,
 }) => {
   const system = createSystemUnderTest(page);
@@ -52,10 +53,10 @@ test("Given an operator whose report was recorded but whose answer was lost, whe
   await system.openTheAppAsAnOperator();
   await system.writeReport(title);
   await system.givenTheAnswerToTheNextReportIsLost();
-  await system.sendAndSeeItFail();
 
-  await system.sendAgain();
+  await system.send();
 
+  await system.waitUntilRecorded(title);
   expect(await system.findAccessibilityViolations()).toEqual([]);
   expect(await system.newTicketsOfTheHuddleTitled(title)).toBe(1);
 });
@@ -72,4 +73,27 @@ test("Given an operator, when they send a report whose title is too long, then t
   await expect(system.problems()).toHaveText(TITLE_TOO_LONG);
   await expect(system.sending()).toBeEmpty();
   expect(await system.findAccessibilityViolations()).toEqual([]);
+});
+
+test("Given an operator who sent a report out of network and reloaded the page, when the network returns, then their team lead's next huddle shows one ticket, with no accessibility violation", async ({
+  page,
+}) => {
+  const system = createSystemUnderTest(page);
+  const title = aTitleNoOtherScenarioUses();
+  await system.openTheAppAsAnOperator();
+  await system.startReport();
+  await system.goOutOfNetwork();
+  await system.finishReport(title);
+  await system.sendAndSeeItWait();
+  await system.reloadAndPickTheSameOperator();
+  expect(await system.stateOfTheReportSent(title)).toBe(
+    en.report.queue.waiting,
+  );
+  expect(await system.findAccessibilityViolations()).toEqual([]);
+
+  await system.comeBackIntoNetwork();
+
+  await system.waitUntilRecorded(title);
+  expect(await system.findAccessibilityViolations()).toEqual([]);
+  expect(await system.newTicketsOfTheHuddleTitled(title)).toBe(1);
 });

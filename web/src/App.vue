@@ -31,6 +31,7 @@ const teamLead = computed(() =>
       <ReportForm
         v-if="reporter"
         :key="reporter.id"
+        :member-id="reporter.id"
         :member-node-id="reporter.branch.node_id"
       />
       <HuddleScreen
