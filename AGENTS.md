@@ -31,6 +31,7 @@ Use the terms of `GLOSSARY.md` in code, docs and commits. Respect the decisions 
 - Inspect before changing, explain the change briefly, work one step at a time.
 - Provide a verification command after each step.
 - Avoid unrelated refactors.
+- **Finishing an issue**: run `scripts/run-locally.sh --check` until it ends on "Every check passed.", then screenshot each screen of the app the issue changed, 360 pixels wide, and put both in your report.
 - Deliverables (code, docs, ADRs, commits) are in English.
 
 ## Coding standards
