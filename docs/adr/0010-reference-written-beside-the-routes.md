@@ -1,6 +1,6 @@
 # ADR 0010: an OpenAPI description written beside the routes, rendered by Scalar
 
-Status: accepted (2026-12-22)
+Status: accepted (2026-12-22), amended by ADR 0016
 
 ## Context
 
