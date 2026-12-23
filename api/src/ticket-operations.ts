@@ -34,6 +34,7 @@ export const TICKET_EXAMPLE: Ticket = {
   node_id: 57,
   category: "safety",
   title: "Guard rail missing",
+  description: "Beside the palletiser.",
   state: "taken_on",
   owner_id: 12,
   reported_at: "2026-11-03T07:42:00Z",

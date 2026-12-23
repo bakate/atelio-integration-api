@@ -5,6 +5,8 @@
     "playwright.config.ts",
     "src/local.ts",
     "src/shop-floor/opening.ts",
+    "src/shop-floor/categories.ts",
+    "src/report/report-draft.ts",
     "e2e/**/*"
   ],
   "compilerOptions": {

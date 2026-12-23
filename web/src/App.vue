@@ -4,11 +4,18 @@ import { useI18n } from "vue-i18n";
 import { actingMember } from "./entry-point/v2.ts";
 import HuddleScreen from "./huddle/HuddleScreen.vue";
 import MemberPicker from "./members/MemberPicker.vue";
+import ReportForm from "./report/ReportForm.vue";
 import OpeningStatus from "./shop-floor/OpeningStatus.vue";
 
 const HUDDLES_RUN = "huddles:run";
+const TICKETS_REPORT = "tickets:report";
 
 const { t } = useI18n();
+const reporter = computed(() =>
+  actingMember.value?.permissions.includes(TICKETS_REPORT)
+    ? actingMember.value
+    : undefined,
+);
 const teamLead = computed(() =>
   actingMember.value?.permissions.includes(HUDDLES_RUN)
     ? actingMember.value
@@ -21,6 +28,11 @@ const teamLead = computed(() =>
     <h1 class="app__title">{{ t("app.title") }}</h1>
     <OpeningStatus>
       <MemberPicker />
+      <ReportForm
+        v-if="reporter"
+        :key="reporter.id"
+        :member-node-id="reporter.branch.node_id"
+      />
       <HuddleScreen
         v-if="teamLead"
         :key="teamLead.id"

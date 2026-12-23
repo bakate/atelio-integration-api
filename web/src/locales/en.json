@@ -51,13 +51,6 @@
       "verificationDue": "No verification due.",
       "deleted": "No ticket deleted since the last huddle."
     },
-    "categories": {
-      "safety": "Safety",
-      "quality": "Quality",
-      "cost": "Cost",
-      "delivery": "Delivery",
-      "people": "People"
-    },
     "others": "No other ticket of the zone. | {count} other ticket of the zone, unchanged. | {count} other tickets of the zone, unchanged.",
     "states": {
       "reported": "Reported",
@@ -83,6 +76,38 @@
       "notAllowed": "Not possible from the ticket's current state. Read the huddle again.",
       "deleted": "This ticket was deleted.",
       "failed": "The action did not reach the shop floor. Try again."
+    }
+  },
+  "categories": {
+    "safety": "Safety",
+    "quality": "Quality",
+    "cost": "Cost",
+    "delivery": "Delivery",
+    "people": "People"
+  },
+  "report": {
+    "heading": "Report a deviation",
+    "listingLines": "Listing the lines…",
+    "listingLinesFailed": "The lines could not be listed.",
+    "retry": "List them again",
+    "line": "Line",
+    "category": "Category",
+    "titleLabel": "What did you see?",
+    "description": "Details, if you have any",
+    "problems": {
+      "noCategory": "Choose a category.",
+      "noTitle": "Say what you saw.",
+      "titleTooLong": "Say what you saw in {titleMaximum} characters at most.",
+      "descriptionTooLong": "Keep the details to {descriptionMaximum} characters at most."
+    },
+    "send": "Send the report",
+    "sending": "Sending the report…",
+    "recorded": "Recorded: {title}. Your team lead will see it at the next huddle.",
+    "failed": "The report could not be sent. Check your connection, then send it again: it will not be recorded twice.",
+    "refusals": {
+      "sessionEnded": "Your demo session ended. Pick your member again, then send the report: it will not be recorded twice.",
+      "unknownLine": "This line is no longer in your branch. Choose another, then send the report again.",
+      "invalidReport": "The report was refused. Check it, then send it again."
     }
   }
 }

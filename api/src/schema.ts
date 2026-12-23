@@ -4,6 +4,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uuid,
 } from "drizzle-orm/pg-core";
 
 // The tables belong to the legacy migrations (ADR 0007): this maps the columns v2 uses, and never
@@ -41,10 +42,12 @@ export const ticket = pgTable("ticket", {
   ),
   category: text({ enum: CATEGORIES }).notNull(),
   title: text().notNull(),
+  description: text().notNull().default(""),
   state: text({ enum: ["reported", "taken_on", "resolved", "closed"] })
     .notNull(),
-  reportedAt: time("reported_at").notNull(),
-  updatedAt: time("updated_at").notNull(),
+  // Left to PostgreSQL's defaults and triggers (ADR 0007).
+  reportedAt: time("reported_at").notNull().defaultNow(),
+  updatedAt: time("updated_at").notNull().defaultNow(),
   deletedAt: time("deleted_at"),
   ownerId: bigint("owner_id", { mode: "number" }).references(
     (): AnyPgColumn => member.id,
@@ -85,6 +88,15 @@ export const huddle = pgTable("huddle", {
   endedAt: time("ended_at").notNull(),
   cursorUpdatedAt: time("cursor_updated_at").notNull(),
   cursorTicketId: bigint("cursor_ticket_id", { mode: "number" }).notNull(),
+});
+
+export const reportIdempotencyKey = pgTable("report_idempotency_key", {
+  key: uuid().primaryKey(),
+  reportHash: text("report_hash").notNull(),
+  ticketId: bigint("ticket_id", { mode: "number" }).notNull().references(() =>
+    ticket.id
+  ),
+  receivedAt: time("received_at").notNull().defaultNow(),
 });
 
 export const apiKey = pgTable("api_key", {

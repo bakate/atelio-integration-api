@@ -77,6 +77,7 @@ class Ticket(models.Model):
     node = models.ForeignKey(Node, models.PROTECT, related_name="tickets")
     category = models.TextField(choices=Category)
     title = models.TextField()
+    description = models.TextField(blank=True, db_default="")
     state = models.TextField(choices=State)
     reported_at = models.DateTimeField(db_default=Now())
     # The clock, as in the triggers: v2's sync relies on an update time never being earlier than the
@@ -147,6 +148,29 @@ class Huddle(models.Model):
 
     def __str__(self):
         return f"{self.node} at {self.ended_at}"
+
+
+class ReportIdempotencyKey(models.Model):
+    """The key a report was sent to v2 with, so that sending it again creates no second ticket."""
+
+    key = models.UUIDField(primary_key=True)
+    report_hash = models.TextField()
+    # Django checks foreign keys at the commit: v2 claims the key before it inserts the ticket.
+    ticket = models.ForeignKey(Ticket, models.PROTECT, related_name="+")
+    received_at = models.DateTimeField(db_default=Now())
+
+    class Meta:
+        db_table = "report_idempotency_key"
+        indexes = [models.Index(fields=["received_at"], name="report_idempotency_key_by_age")]
+        constraints = [
+            models.CheckConstraint(
+                name="report_idempotency_key_hash_is_a_sha_256",
+                condition=models.Q(report_hash__regex=r"^[0-9a-f]{64}$"),
+            ),
+        ]
+
+    def __str__(self):
+        return str(self.key)
 
 
 class ApiKey(models.Model):

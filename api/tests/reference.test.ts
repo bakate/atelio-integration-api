@@ -3,6 +3,7 @@ import type { Permission } from "../src/scope.ts";
 import { HUDDLES_RUN } from "../src/huddles.ts";
 import { DESCRIPTION_PATH } from "../src/reference.ts";
 import { COMMAND_PERMISSIONS } from "../src/ticket-command-operations.ts";
+import { TICKETS_REPORT } from "../src/reports.ts";
 import { SYNC_REQUEST_ERRORS } from "../src/ticket-sync.ts";
 import { createSystemUnderTest } from "./reference.system.ts";
 
@@ -34,7 +35,18 @@ Deno.test("Given the description of v2, when an integration client reads it, the
 
   assertEquals(statuses, {
     "GET /v2/tickets": ["200", "400", "401", "403"],
+    "POST /v2/tickets": [
+      "200",
+      "201",
+      "400",
+      "401",
+      "403",
+      "404",
+      "410",
+      "422",
+    ],
     "GET /v2/tickets/{id}": ["200", "304", "401", "403", "404", "410"],
+    "GET /v2/lines": ["200", "401", "403"],
     "GET /v2/members": ["200"],
     "POST /v2/demo-sessions": ["201", "400", "404"],
     "GET /v2/me": ["200", "401", "403"],
@@ -56,7 +68,7 @@ Deno.test("Given the description of v2, when an integration client reads it, the
   });
 });
 
-Deno.test("Given the description of v2, when a client reads it, then each read of tickets asks for tickets:read, from an API key or a demo session, each huddle operation for huddles:run, and each command its own permission, from a demo session", async () => {
+Deno.test("Given the description of v2, when a client reads it, then each read of tickets asks for tickets:read, from an API key or a demo session, each huddle operation for huddles:run, and each command and report its own permission, from a demo session", async () => {
   await using system = await createSystemUnderTest();
 
   const { schemes, byOperation } = await system.readDocumentedSecurity();
@@ -70,9 +82,11 @@ Deno.test("Given the description of v2, when a client reads it, then each read o
     "GET /v2/tickets": [{ apiKey: [ticketsRead] }, {
       demoSession: [ticketsRead],
     }],
+    "POST /v2/tickets": [{ demoSession: [TICKETS_REPORT] }],
     "GET /v2/tickets/{id}": [{ apiKey: [ticketsRead] }, {
       demoSession: [ticketsRead],
     }],
+    "GET /v2/lines": [{ demoSession: [TICKETS_REPORT] }],
     "GET /v2/members": [],
     "POST /v2/demo-sessions": [],
     "GET /v2/me": [{ demoSession: [] }],

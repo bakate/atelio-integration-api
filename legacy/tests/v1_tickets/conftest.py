@@ -56,6 +56,9 @@ class SystemUnderTest:
     def report_ticket(self, node=None):
         return insert_ticket(node or self._organisation)
 
+    def report_ticket_with_description(self):
+        return insert_ticket(self._organisation, description="Beside the palletiser.")
+
     def report_tickets(self, count):
         reported = [
             insert_ticket(

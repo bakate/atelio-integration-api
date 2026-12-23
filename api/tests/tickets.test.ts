@@ -15,6 +15,7 @@ Deno.test("Given a ticket on every node, when a key scoped to a division lists t
     "Dairy > Site A",
     "Dairy > Site A > Packaging",
     "Dairy > Site A > Packaging > Line 1",
+    "Dairy > Site A > Packaging > Line 2",
     "Dairy > Site B",
   ]);
 });
@@ -33,13 +34,14 @@ Deno.test("Given a ticket on every node, when a key scoped to the organisation l
     "Dairy > Site A",
     "Dairy > Site A > Packaging",
     "Dairy > Site A > Packaging > Line 1",
+    "Dairy > Site A > Packaging > Line 2",
     "Dairy > Site B",
     "Organisation",
     "Site D",
   ]);
 });
 
-Deno.test("Given a reported ticket, when it is listed, then it tells its node, category, title, state, owner and times", async () => {
+Deno.test("Given a reported ticket, when it is listed, then it tells its node, category, title, description, state, owner and times", async () => {
   await using system = await createSystemUnderTest();
   await system.reportTicketOn("Site D");
   const key = await system.issueKey({ scope: "Site D" });
@@ -51,6 +53,7 @@ Deno.test("Given a reported ticket, when it is listed, then it tells its node, c
     node_id: 22,
     category: "safety",
     title: "Guard rail missing",
+    description: "",
     state: "reported",
     owner_id: null,
     reported_at: "2026-09-01T08:00:00Z",
@@ -118,6 +121,7 @@ Deno.test("Given a rotated API key, when the new key lists tickets, then it has 
     "Dairy > Site A",
     "Dairy > Site A > Packaging",
     "Dairy > Site A > Packaging > Line 1",
+    "Dairy > Site A > Packaging > Line 2",
   ]);
 });
 

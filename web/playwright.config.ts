@@ -5,6 +5,12 @@ import { LOCAL_APP_PORT, LOCAL_ENTRY_POINT_URL } from "./src/local.ts";
 const APP_URL = `http://localhost:${LOCAL_APP_PORT}`;
 const reuseExistingServer = !process.env["CI"];
 
+const PHONE = {
+  ...devices["Desktop Chrome"],
+  viewport: { width: 360, height: 780 },
+  hasTouch: true,
+};
+
 export default defineConfig({
   testDir: "e2e",
   testMatch: "*.e2e.ts",
@@ -14,16 +20,13 @@ export default defineConfig({
     ? "list"
     : [["list"], ["html", { open: "never" }]],
   use: { baseURL: APP_URL, trace: "retain-on-failure" },
-  // The huddle is run at the board, on a tablet; everything else on a phone.
+  // The huddle is run at the board, on a tablet; everything else on a phone. Reporting adds tickets
+  // to the demonstration zone, whose huddle the tablet's scenarios read and end: it runs after them.
   projects: [
     {
       name: "phone",
-      testIgnore: "huddle.e2e.ts",
-      use: {
-        ...devices["Desktop Chrome"],
-        viewport: { width: 360, height: 780 },
-        hasTouch: true,
-      },
+      testIgnore: ["huddle.e2e.ts", "report.e2e.ts"],
+      use: PHONE,
     },
     {
       name: "tablet",
@@ -33,6 +36,12 @@ export default defineConfig({
         viewport: { width: 768, height: 1024 },
         hasTouch: true,
       },
+    },
+    {
+      name: "reporting on a phone",
+      testMatch: "report.e2e.ts",
+      dependencies: ["tablet"],
+      use: PHONE,
     },
   ],
   webServer: [

@@ -31,6 +31,13 @@ const SITE_HIERARCHY = [
     path: "1/2/3/4/5/",
     name: "Dairy > Site A > Packaging > Line 1",
   },
+  {
+    id: 6,
+    parentId: 4,
+    level: "line",
+    path: "1/2/3/4/6/",
+    name: "Dairy > Site A > Packaging > Line 2",
+  },
   { id: 20, parentId: 1, level: "division", path: "1/20/", name: "Bakery" },
   {
     id: 21,

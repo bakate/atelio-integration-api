@@ -1,15 +1,6 @@
 import { z } from "zod";
 import { callV2 } from "../entry-point/v2.ts";
-
-export const CATEGORIES = [
-  "safety",
-  "quality",
-  "cost",
-  "delivery",
-  "people",
-] as const;
-
-export type Category = (typeof CATEGORIES)[number];
+import { CATEGORIES } from "../shop-floor/categories.ts";
 
 export const TICKET_STATES = [
   "reported",

@@ -98,6 +98,7 @@ export const V2_DESCRIPTION = {
           "node_id",
           "category",
           "title",
+          "description",
           "state",
           "owner_id",
           "reported_at",
@@ -115,6 +116,10 @@ export const V2_DESCRIPTION = {
             description: "Its SQCDP category.",
           },
           title: { type: "string" },
+          description: {
+            type: "string",
+            description: "Empty when its report gave none.",
+          },
           state: { type: "string", enum: ticket.state.enumValues },
           owner_id: {
             type: ["integer", "null"],
@@ -187,6 +192,23 @@ export const V2_DESCRIPTION = {
           data: {
             type: "array",
             items: { $ref: "#/components/schemas/Member" },
+          },
+        },
+      },
+      Lines: {
+        type: "object",
+        required: ["data"],
+        properties: {
+          data: {
+            type: "array",
+            items: {
+              type: "object",
+              required: ["node_id", "name"],
+              properties: {
+                node_id: { type: "integer" },
+                name: { type: "string" },
+              },
+            },
           },
         },
       },

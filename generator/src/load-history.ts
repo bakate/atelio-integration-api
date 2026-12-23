@@ -1,5 +1,12 @@
 import type { Database } from "@atelio/api/database";
-import { apiKey, huddle, member, node, ticket } from "@atelio/api/schema";
+import {
+  apiKey,
+  huddle,
+  member,
+  node,
+  reportIdempotencyKey,
+  ticket,
+} from "@atelio/api/schema";
 import { sql } from "drizzle-orm";
 import { generateHistory, type History } from "./generate-history.ts";
 import { placeHistoryOn } from "./place-history.ts";
@@ -25,7 +32,7 @@ export const loadHistory = (
     // TRUNCATE, because a DELETE would leave tombstones. No CASCADE: it would silently empty any
     // other table that comes to reference these.
     await transaction.execute(
-      sql`TRUNCATE ${apiKey}, ${huddle}, ${member}, ${ticket}, ${node}`,
+      sql`TRUNCATE ${apiKey}, ${huddle}, ${member}, ${reportIdempotencyKey}, ${ticket}, ${node}`,
     );
 
     for (const batch of inBatches(nodes)) {
