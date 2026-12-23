@@ -2,7 +2,6 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { encodeBase64Url, encodeHex } from "@std/encoding";
 import type { Database } from "./database.ts";
 import { apiKey, node, type PERMISSIONS } from "./schema.ts";
-import type { Scope } from "./scope.ts";
 
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -92,11 +91,3 @@ export const authenticate = async (
     );
   return found;
 };
-
-export const authorize = (
-  { permissions, scopeNodeId }: ApiKey,
-  permission: Permission,
-): Scope | undefined =>
-  permissions.includes(permission)
-    ? { nodeId: scopeNodeId } as Scope
-    : undefined;

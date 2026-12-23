@@ -1,8 +1,7 @@
 import { assertExists } from "@std/assert";
 import { eq } from "drizzle-orm";
-import { authorize } from "../src/api-keys.ts";
 import { node, ticket } from "../src/schema.ts";
-import { isInScope, type Scope } from "../src/scope.ts";
+import { authorize, isInScope, type Scope } from "../src/scope.ts";
 import {
   createSiteHierarchy,
   nodeIdOf,
@@ -12,8 +11,6 @@ import { openTestDatabase } from "./test-database.ts";
 
 const scopeOn = (name: NodeName | "Unknown"): Scope => {
   const scope = authorize({
-    id: 1,
-    integrationClient: "BI",
     permissions: ["tickets:read"],
     scopeNodeId: nodeIdOf(name),
   }, "tickets:read");

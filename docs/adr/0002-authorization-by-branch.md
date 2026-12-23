@@ -12,10 +12,10 @@ Two questions are easy to blend: who calls, and what that caller may read. A han
 
 **A scope is one branch of the site hierarchy**, held as the id of its node. A key scoped to a division sees the tickets of the division, its sites, zones and lines, including the sites added to it later.
 
-**Authentication and authorization are two functions** (`api/src/api-keys.ts`):
+**Authentication and authorization are two functions**:
 
-- `authenticate` says who calls: the API key a credential stands for, or nothing, answered with 401;
-- `authorize` says where that key holds a permission: its scope, or nothing, answered with 403.
+- `authenticate` (`api/src/api-keys.ts`) says who calls: the API key a credential stands for, or nothing, answered with 401;
+- `authorize` (`api/src/scope.ts`) says where that caller holds a permission: its scope, or nothing, answered with 403. It reads only the caller's permissions and the node of its branch, never the shape of an API key.
 
 A handler learns the scope from `authorize` alone, so it cannot query tickets without having asked for a permission. The type says so: a query on tickets takes a `Scope`, which only `authorize` makes, and a node's id in its place does not compile.
 

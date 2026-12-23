@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { etag } from "hono/etag";
 import { createMiddleware } from "hono/factory";
-import { authenticate, authorize, type Permission } from "./api-keys.ts";
+import { authenticate, type Permission } from "./api-keys.ts";
 import type { Database } from "./database.ts";
 import { answerProblem, v2Problems } from "./problem.ts";
 import {
@@ -10,7 +10,7 @@ import {
   serveReference,
   V2_DESCRIPTION,
 } from "./reference.ts";
-import type { Scope } from "./scope.ts";
+import { authorize, type Scope } from "./scope.ts";
 import { syncTickets } from "./ticket-sync.ts";
 import { readTicket, TicketId } from "./tickets.ts";
 import {
