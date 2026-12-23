@@ -2,17 +2,19 @@ import { assertEquals } from "@std/assert";
 import { APP_ORIGIN, createSystemUnderTest } from "./cors.system.ts";
 
 const PREVIEW_ORIGINS = [
-  "https://4f2a9c1e.atelio-web.pages.dev",
-  "https://issue-37.atelio-web.pages.dev",
+  "https://4f2a9c1e-atelio-web.demo-account.workers.dev",
+  "https://issue-37-atelio-web.demo-account.workers.dev",
 ];
 
 const OTHER_ORIGINS = [
   "https://elsewhere.example",
-  "http://atelio-web.pages.dev",
-  "https://atelio-web.pages.dev:8443",
-  "https://other-atelio-web.pages.dev",
-  "https://atelio-web.pages.dev.elsewhere.example",
-  "https://a.b.atelio-web.pages.dev",
+  "http://atelio-web.demo-account.workers.dev",
+  "https://atelio-web.demo-account.workers.dev:8443",
+  "https://atelio-web-elsewhere.demo-account.workers.dev",
+  "https://issue-37-atelio-web.other-account.workers.dev",
+  "https://issue-37.atelio-web.demo-account.workers.dev",
+  "https://-atelio-web.demo-account.workers.dev",
+  "https://atelio-web.demo-account.workers.dev.elsewhere.example",
   "null",
 ];
 

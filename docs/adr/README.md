@@ -16,3 +16,4 @@
 | [0012](0012-rules-as-pure-functions.md) | The rules of a ticket's life as pure functions, still no ports | Accepted |
 | [0013](0013-web-on-node-and-pnpm.md) | `web/` on Node and pnpm, the native tooling of a Vue front end | Accepted |
 | [0014](0014-demo-sessions-not-sign-in.md) | Demo sessions signed by the API, not sign-in | Accepted |
+| [0015](0015-app-on-cloudflare-workers.md) | The app on Cloudflare Workers, not Pages | Accepted |

@@ -8,7 +8,7 @@ const AppOrigin = z
   .url({
     protocol: /^https?$/,
     error:
-      "APP_ORIGIN must be the HTTP origin of the app, such as https://atelio-web.pages.dev.",
+      "APP_ORIGIN must be the HTTP origin of the app, such as https://atelio-web.<account>.workers.dev.",
   })
   .transform((url) => new URL(url).origin)
   .default(LOCAL_APP_ORIGIN);
@@ -18,12 +18,12 @@ export const appOrigin = (): string =>
 
 const DNS_LABEL = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
 
-// Cloudflare Pages serves each preview at <deployment or branch>.<project>.pages.dev, and only the
-// project's owner can deploy there.
+// Cloudflare Workers serves each preview at <preview>-<worker>.<account>.workers.dev, and only the
+// account's owner can deploy there.
 const isTheAppOrOneOfItsPreviews = (app: URL, origin: string): boolean => {
   if (!URL.canParse(origin)) return false;
   const { protocol, host } = new URL(origin);
-  const suffix = `.${app.host}`;
+  const suffix = `-${app.host}`;
   const preview = host.endsWith(suffix)
     ? host.slice(0, -suffix.length)
     : undefined;

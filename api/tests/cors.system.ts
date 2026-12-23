@@ -3,7 +3,7 @@ import { DESCRIPTION_PATH } from "../src/reference.ts";
 import { openTestDatabase } from "./test-database.ts";
 import { TEST_SETTINGS } from "./settings.ts";
 
-export const APP_ORIGIN = "https://atelio-web.pages.dev";
+export const APP_ORIGIN = "https://atelio-web.demo-account.workers.dev";
 
 export const createSystemUnderTest = async () => {
   const testDatabase = await openTestDatabase();
