@@ -1,6 +1,7 @@
 import { etag } from "hono/etag";
 import { createFactory } from "hono/factory";
 import { API_KEY_EXPECTED } from "./authentication.ts";
+import type { Database } from "./database.ts";
 import { requireCredential, requirePermission } from "./guards.ts";
 import {
   jsonContent,
@@ -62,7 +63,7 @@ const REQUIRES_TICKETS_READ: Security = [
   { demoSession: [TICKETS_READ] },
 ];
 
-const readTickets = (database: Parameters<Operation["serve"]>[0]) =>
+const readTickets = (database: Database) =>
   [
     requireCredential(database, API_KEY_EXPECTED),
     requirePermission(TICKETS_READ),

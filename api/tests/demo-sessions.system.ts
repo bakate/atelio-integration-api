@@ -15,7 +15,6 @@ import {
 } from "./site-hierarchy.ts";
 import { openTestDatabase } from "./test-database.ts";
 
-const OpenedSession = z.object({ token: z.string(), expires_at: z.string() });
 const Page = z.object({ data: z.array(z.object({ node_id: z.number() })) });
 const MembersToPick = z.object({
   data: z.array(z.object({
@@ -95,15 +94,10 @@ export const createSystemUnderTest = async () => {
       }),
     );
 
-  const openDemoSession = async ({ id }: EnrolledMember) => {
+  const openDemoSession = async (picked: EnrolledMember) => {
     const requestedAt = Temporal.Now.instant();
-    const answer = await requestDemoSession({ member_id: id });
-    assert(answer.status === 201, JSON.stringify(answer));
-    const { token, expires_at } = OpenedSession.parse(answer.body);
-    return {
-      token,
-      lasts: Temporal.Instant.from(expires_at).since(requestedAt),
-    };
+    const { expiresAt } = await pickMember(picked);
+    return { lasts: expiresAt.since(requestedAt) };
   };
 
   return {

@@ -1,19 +1,14 @@
 import { Scalar } from "@scalar/hono-api-reference";
 import { DEMO_SESSION_DURATION } from "./demo-sessions.ts";
-import { describePaths, type Operation } from "./operation.ts";
-import { MEMBER_OPERATIONS } from "./member-operations.ts";
+import { describePaths } from "./operation.ts";
 import { PROBLEM_CONTENT_TYPE } from "./problem.ts";
 import { node, PERMISSIONS, ROLES, ticket } from "./schema.ts";
-import { TICKET_OPERATIONS, TICKETS_READ } from "./ticket-operations.ts";
+import { TICKETS_READ } from "./ticket-operations.ts";
 import { V1_DEPRECATION } from "./v1-proxy.ts";
+import { V2_OPERATIONS } from "./v2-operations.ts";
 
 export const DESCRIPTION_PATH = "/v2/openapi.json";
 export const REFERENCE_PATH = "/v2/reference";
-
-export const V2_OPERATIONS: ReadonlyArray<Operation> = [
-  ...MEMBER_OPERATIONS,
-  ...TICKET_OPERATIONS,
-];
 
 const INTRODUCTION = `
 The integration API of Atelio, a fictional Lean shop-floor platform: every organisation, site and

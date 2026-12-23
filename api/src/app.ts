@@ -7,10 +7,10 @@ import {
   REFERENCE_PATH,
   serveReference,
   V2_DESCRIPTION,
-  V2_OPERATIONS,
 } from "./reference.ts";
 import type { Settings } from "./settings.ts";
 import { traceRequest } from "./tracing.ts";
+import { V2_OPERATIONS } from "./v2-operations.ts";
 import { serveV1 } from "./v1-proxy.ts";
 
 export const createApp = (

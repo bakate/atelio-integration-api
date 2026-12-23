@@ -17,9 +17,14 @@ export type Caller = Readonly<{
 
 export type ConnectedClient = Caller & Readonly<{ id: number; key: string }>;
 
-export type PickedMember = Caller & Readonly<{ token: string }>;
+export type PickedMember =
+  & Caller
+  & Readonly<{ token: string; expiresAt: Temporal.Instant }>;
 
-const OpenedDemoSession = z.object({ token: z.string() });
+const OpenedDemoSession = z.object({
+  token: z.string(),
+  expires_at: z.string(),
+});
 
 /**
  * The entry point as its callers reach it: an integration client with its API key, a member with
@@ -62,8 +67,14 @@ export const createCallers = (database: Database) => {
         body: JSON.stringify({ member_id: id }),
       });
       assert(response.status === 201, await response.clone().text());
-      const { token } = OpenedDemoSession.parse(await response.json());
-      return { token, ...withCredential(`Member ${token}`) };
+      const { token, expires_at } = OpenedDemoSession.parse(
+        await response.json(),
+      );
+      return {
+        token,
+        expiresAt: Temporal.Instant.from(expires_at),
+        ...withCredential(`Member ${token}`),
+      };
     },
   };
 };
