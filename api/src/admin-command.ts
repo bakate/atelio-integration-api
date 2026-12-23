@@ -7,21 +7,21 @@ import {
   rotateApiKey,
 } from "./api-keys.ts";
 import type { Database } from "./database.ts";
-import { PERMISSIONS } from "./schema.ts";
+import { API_KEY_PERMISSIONS } from "./schema.ts";
 
 const USAGE = `Usage:
   deno task keys issue --client <name> --scope <node id> --permission <permission>...
   deno task keys rotate <key id>
   deno task keys revoke <key id>
 
-Permissions: ${PERMISSIONS.join(", ")}`;
+Permissions: ${API_KEY_PERMISSIONS.join(", ")}`;
 
 const Id = z.coerce.number().int().positive();
 
 const IssueOptions = z.object({
   client: z.string().trim().min(1),
   scope: Id,
-  permission: z.array(z.enum(PERMISSIONS)).min(1),
+  permission: z.array(z.enum(API_KEY_PERMISSIONS)).min(1),
 });
 
 const KeyId = z.tuple([Id]);

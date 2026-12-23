@@ -40,13 +40,34 @@ export const ticket = pgTable("ticket", {
   deletedAt: time("deleted_at"),
 });
 
-export const PERMISSIONS = ["tickets:read"] as const;
+export const PERMISSIONS = [
+  "tickets:read",
+  "tickets:report",
+  "tickets:take-on",
+  "tickets:resolve",
+  "tickets:verify",
+  "huddles:run",
+] as const;
+
+// The database refuses any other: milestone 2 gives a key none of the members' permissions (#34).
+export const API_KEY_PERMISSIONS = ["tickets:read"] as const;
+
+export const ROLES = ["operator", "team_lead"] as const;
+
+export const member = pgTable("member", {
+  id: bigint({ mode: "number" }).primaryKey().generatedByDefaultAsIdentity(),
+  nodeId: bigint("node_id", { mode: "number" }).notNull().references(() =>
+    node.id
+  ),
+  name: text().notNull(),
+  role: text({ enum: ROLES }).notNull(),
+});
 
 export const apiKey = pgTable("api_key", {
   id: bigint({ mode: "number" }).primaryKey().generatedByDefaultAsIdentity(),
   integrationClient: text("integration_client").notNull(),
   keyHash: text("key_hash").notNull(),
-  permissions: text({ enum: PERMISSIONS }).array().notNull(),
+  permissions: text({ enum: API_KEY_PERMISSIONS }).array().notNull(),
   scopeNodeId: bigint("scope_node_id", { mode: "number" }).notNull().references(
     () => node.id,
   ),

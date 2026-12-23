@@ -73,3 +73,31 @@ Deno.test("Given a seed, when the history is generated, then a tombstone last ch
   assert(tombstones.every((it) => it.updatedAt === it.deletedAt));
   assert(tombstones.every((it) => it.updatedAt > it.reportedAt));
 });
+
+Deno.test("Given a seed, when the history is generated, then each zone has one team lead and each line 2 or 3 operators", () => {
+  const members = system.generateMembers(42);
+
+  assertEquals(members.teamLeadsPerZone, ["1"]);
+  assertEquals(members.operatorsPerLine, ["2", "3"]);
+});
+
+Deno.test("Given a seed, when the history is generated, then team leads are attached to zones and operators to lines, each with a name", () => {
+  const members = system.generateMembers(42);
+
+  assertEquals(members.levelsByRole, {
+    operator: ["line"],
+    team_lead: ["zone"],
+  });
+  assertEquals(members.withoutName, []);
+});
+
+// The history of milestone 1, on which demo-sync counts 23, 7 and 10 lost, duplicated and ghost
+// tickets on v1: any draw added before the last ticket's would change it.
+const MILESTONE_1_FINGERPRINT =
+  "0b04ec68e9e9d91a46024c056f4e47459eeac6060425c543bf8690c88bf0128d";
+
+Deno.test("Given the seed of the demonstration, when the history is generated, then its site hierarchy and tickets are those of milestone 1", async () => {
+  const fingerprint = await system.fingerprintSiteHierarchyAndTickets(42);
+
+  assertEquals(fingerprint, MILESTONE_1_FINGERPRINT);
+});

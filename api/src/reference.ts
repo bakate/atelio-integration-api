@@ -1,7 +1,9 @@
 import { Scalar } from "@scalar/hono-api-reference";
 import { type Problem, PROBLEM_CONTENT_TYPE, v2Problems } from "./problem.ts";
-import type { Permission } from "./api-keys.ts";
-import { ticket } from "./schema.ts";
+import { ROLE_PERMISSIONS } from "./members.ts";
+import type { Permission } from "./scope.ts";
+import { DEMO_SESSION_DURATION } from "./demo-sessions.ts";
+import { node, PERMISSIONS, ROLES, ticket } from "./schema.ts";
 import type { Ticket, Tombstone } from "./tickets.ts";
 import {
   DEFAULT_LIMIT,
@@ -31,6 +33,15 @@ site, a zone or a line, and everything beneath it. A ticket outside the scope an
 not exist.
 
 A missing, unknown or revoked key answers **401**; a valid key without the permission, **403**.
+
+## Demo sessions
+
+The shop-floor app acts as a **member**, a person of the organisation, never with an API key.
+\`POST /v2/demo-sessions\` with a member returns a token, valid ${
+  DEMO_SESSION_DURATION.total("hours")
+} hours, sent as
+\`Authorization: Member <token>\`. The member's **role** gives their permissions, and their node
+their scope. There is no sign-in: the data is synthetic, and reset every night.
 
 ## Incremental sync
 
@@ -91,15 +102,27 @@ const AUTHORIZATION_PROBLEMS = {
     ...problemExample(v2Problems.invalidApiKey),
     headers: {
       "WWW-Authenticate": {
-        description: "`Bearer`: the scheme of the API key.",
+        description:
+          "`Bearer`, the scheme of the API key, or `Member`, that of a demo session.",
         schema: { type: "string" },
       },
     },
   },
-  "403": problemExample(v2Problems.missingPermission(TICKETS_READ)),
+  "403": problemExample(v2Problems.missingPermission(TICKETS_READ, "API key")),
 };
 
-const REQUIRES_TICKETS_READ = [{ apiKey: [TICKETS_READ] }];
+const REQUIRES_TICKETS_READ = [
+  { apiKey: [TICKETS_READ] },
+  { demoSession: [TICKETS_READ] },
+];
+
+const MEMBER_EXAMPLE = {
+  id: 12,
+  name: "Camille Martin",
+  role: "team_lead",
+  permissions: ROLE_PERMISSIONS.team_lead,
+  branch: { node_id: 57, level: "zone", name: "Packaging" },
+} as const;
 
 export const V2_DESCRIPTION = {
   openapi: "3.1.1",
@@ -110,6 +133,62 @@ export const V2_DESCRIPTION = {
   },
   servers: [{ url: "/" }],
   paths: {
+    "/v2/members": {
+      get: {
+        operationId: "listMembersToPick",
+        summary: "List the members of the demonstration",
+        description:
+          "Returns the members of the demonstration zone, the first zone of the site hierarchy: its team lead, then the operators of its lines. Pick one to open a demo session.",
+        security: [],
+        responses: {
+          "200": {
+            description: "The members to pick from",
+            content: jsonContent("MembersToPick", { data: [MEMBER_EXAMPLE] }),
+          },
+        },
+      },
+    },
+    "/v2/demo-sessions": {
+      post: {
+        operationId: "openDemoSession",
+        summary: "Act as a member of the demonstration",
+        description:
+          "Returns a token that identifies the member until it expires. Anyone may open one for any member: it is a demonstration on synthetic data, not a sign-in.",
+        security: [],
+        requestBody: {
+          required: true,
+          content: jsonContent("DemoSessionRequest", { member_id: 12 }),
+        },
+        responses: {
+          "201": {
+            description: "The demo session",
+            content: jsonContent("DemoSession", {
+              token: "WzEyLCIyMDI2LTEyLTIzVDE4OjAwOjAwWiJd.Kq3x0d9V2lYb",
+              expires_at: "2026-12-23T18:00:00Z",
+            }),
+          },
+          "400": problemExample(v2Problems.invalidDemoSessionRequest),
+          "404": problemExample(v2Problems.unknownMember),
+        },
+      },
+    },
+    "/v2/me": {
+      get: {
+        operationId: "readMe",
+        summary: "Read the member of the demo session",
+        description:
+          "Returns the member, their role, the permissions it gives them, and their branch.",
+        security: [{ demoSession: [] }],
+        responses: {
+          "200": {
+            description: "The member",
+            content: jsonContent("Member", MEMBER_EXAMPLE),
+          },
+          "401": problemExample(v2Problems.invalidDemoSession("expired")),
+          "403": problemExample(v2Problems.notAMember),
+        },
+      },
+    },
     "/v2/tickets": {
       get: {
         operationId: "syncTickets",
@@ -221,6 +300,7 @@ export const V2_DESCRIPTION = {
   components: {
     securitySchemes: {
       apiKey: { type: "http", scheme: "bearer" },
+      demoSession: { type: "http", scheme: "Member" },
     },
     headers: {
       ETag: {
@@ -297,6 +377,58 @@ export const V2_DESCRIPTION = {
           has_more: {
             type: "boolean",
             description: "Whether to ask for the next page now.",
+          },
+        },
+      },
+      DemoSessionRequest: {
+        type: "object",
+        required: ["member_id"],
+        properties: { member_id: { type: "integer", minimum: 1 } },
+      },
+      DemoSession: {
+        type: "object",
+        required: ["token", "expires_at"],
+        properties: {
+          token: {
+            type: "string",
+            description: "Send it as `Authorization: Member <token>`.",
+          },
+          expires_at: { type: "string", format: "date-time" },
+        },
+      },
+      MembersToPick: {
+        type: "object",
+        required: ["data"],
+        properties: {
+          data: {
+            type: "array",
+            items: { $ref: "#/components/schemas/Member" },
+          },
+        },
+      },
+      Member: {
+        type: "object",
+        description:
+          "A person of the organisation, attached to one node, with one role.",
+        required: ["id", "name", "role", "permissions", "branch"],
+        properties: {
+          id: { type: "integer" },
+          name: { type: "string" },
+          role: { type: "string", enum: ROLES },
+          permissions: {
+            type: "array",
+            description: "What their role allows them.",
+            items: { type: "string", enum: PERMISSIONS },
+          },
+          branch: {
+            type: "object",
+            description: "Their scope: their node and everything beneath it.",
+            required: ["node_id", "level", "name"],
+            properties: {
+              node_id: { type: "integer" },
+              level: { type: "string", enum: node.level.enumValues },
+              name: { type: "string" },
+            },
           },
         },
       },

@@ -1,6 +1,6 @@
 import { assertExists } from "@std/assert";
 import { issueApiKey } from "@atelio/api/api-keys";
-import { apiKey, node, ticket } from "@atelio/api/schema";
+import { apiKey, member, node, ticket } from "@atelio/api/schema";
 import { openTestDatabase } from "@atelio/api/testing";
 import type { History } from "../src/generate-history.ts";
 import { loadHistory } from "../src/load-history.ts";
@@ -33,6 +33,7 @@ export const createSystemUnderTest = async () => {
       const tickets = await database.select().from(ticket).orderBy(ticket.id);
       return {
         nodes: await database.select().from(node).orderBy(node.id),
+        members: await database.select().from(member).orderBy(member.id),
         tickets: tickets.map((row) => ({
           ...row,
           reportedAt: isoTime(row.reportedAt),

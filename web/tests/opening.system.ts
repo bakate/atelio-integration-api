@@ -44,7 +44,11 @@ const fakeEntryPoint =
     }
     const seconds =
       "neverAnswers" in behaviour ? NEVER : behaviour.answersAfterSeconds;
-    return answerAfter(seconds, signal, () => new Response("{}"));
+    return answerAfter(
+      seconds,
+      signal,
+      () => new Response(JSON.stringify({ data: [] })),
+    );
   };
 
 const readProgress = (app: VueWrapper): string | undefined => {

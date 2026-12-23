@@ -20,6 +20,9 @@ services:
         sync: false
       - key: APP_ORIGIN
         sync: false
+      # Signs the demo sessions (ADR 0014). Changing it ends every session.
+      - key: DEMO_SESSION_SECRET
+        generateValue: true
       # Optional: without it, nothing is traced or sent (ADR 0011).
       - key: HONEYCOMB_API_KEY
         sync: false

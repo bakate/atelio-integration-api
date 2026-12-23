@@ -1,4 +1,5 @@
 import { assertEquals, assertFalse, assertStringIncludes } from "@std/assert";
+import { API_KEY_PERMISSIONS, PERMISSIONS } from "../src/schema.ts";
 import { createSystemUnderTest } from "./tickets.system.ts";
 
 Deno.test("Given a ticket on every node, when a key scoped to a division lists tickets, then it sees those of the division, its sites, zones and lines only", async () => {
@@ -197,3 +198,18 @@ Deno.test("Given an unknown permission, when an API key carrying it is requested
   assertFalse(issued.succeeded);
   assertStringIncludes(issued.message, "Permissions: tickets:read");
 });
+
+const apiKeyPermissions = new Set<string>(API_KEY_PERMISSIONS);
+const MEMBERS_ONLY_PERMISSIONS = PERMISSIONS.filter((permission) =>
+  !apiKeyPermissions.has(permission)
+);
+
+for (const permission of MEMBERS_ONLY_PERMISSIONS) {
+  Deno.test(`Given the permission ${permission}, which only a member's role gives, when an API key carrying it is requested, then none is issued`, async () => {
+    await using system = await createSystemUnderTest();
+
+    const issued = await system.requestKey("Dairy", permission);
+
+    assertFalse(issued.succeeded);
+  });
+}

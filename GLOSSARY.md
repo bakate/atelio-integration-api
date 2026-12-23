@@ -124,6 +124,10 @@ _Avoid_: Token (v1's organisation-wide credential), secret, password
 The credential, valid for a few hours, that identifies the member a visitor of the demonstration chose to act as, without signing in.
 _Avoid_: Member session, login, account
 
+**Demonstration zone** (fr. _zone de démonstration_):
+The first zone of the site hierarchy, whose members a visitor of the demonstration picks from: its team lead and the operators of its lines.
+_Avoid_: Demo site, sample zone
+
 **Organisation token** (fr. _jeton d'organisation_):
 The v1 credential, one per organisation, which sees every site.
 _Avoid_: API key, global key

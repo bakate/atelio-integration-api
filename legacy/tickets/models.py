@@ -105,6 +105,31 @@ class Ticket(models.Model):
         return self.title
 
 
+class Member(models.Model):
+    """A person of the shop floor, whose role gives their permissions and whose node their scope."""
+
+    class Role(models.TextChoices):
+        OPERATOR = "operator"
+        TEAM_LEAD = "team_lead"
+
+    id = models.BigAutoField(primary_key=True)
+    node = models.ForeignKey(Node, models.PROTECT, related_name="members")
+    name = models.TextField()
+    role = models.TextField(choices=Role)
+
+    class Meta:
+        db_table = "member"
+        constraints = [
+            models.CheckConstraint(
+                name="member_role_is_known",
+                condition=models.Q(role__in=["operator", "team_lead"]),
+            ),
+        ]
+
+    def __str__(self):
+        return self.name
+
+
 class ApiKey(models.Model):
     """The credential of one integration client of v2, which alone issues and reads it."""
 

@@ -1,8 +1,10 @@
+import { encodeHex } from "@std/encoding";
 import {
   generateHistory,
   type History,
   type Level,
   type Node,
+  type Role,
 } from "../src/generate-history.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -57,9 +59,54 @@ const describeTickets = ({ nodes, tickets }: History) => {
   };
 };
 
+const describeMembers = ({ nodes, members }: History) => {
+  const nodesById = new Map(nodes.map((node) => [node.id, node]));
+  const countByNodeAndRole = new Map<string, number>();
+  for (const { nodeId, role } of members) {
+    const key = `${nodeId} ${role}`;
+    countByNodeAndRole.set(key, (countByNodeAndRole.get(key) ?? 0) + 1);
+  }
+  const countOn = (node: Node, role: Role): number =>
+    countByNodeAndRole.get(`${node.id} ${role}`) ?? 0;
+  const levelsOf = (role: Role): ReadonlyArray<string> =>
+    distinct(
+      members.filter((member) => member.role === role)
+        .map((member) => nodesById.get(member.nodeId)?.level ?? "unknown"),
+    );
+
+  return {
+    teamLeadsPerZone: distinct(
+      nodes.filter((node) => node.level === "zone")
+        .map((zone) => String(countOn(zone, "team_lead"))),
+    ),
+    operatorsPerLine: distinct(
+      nodes.filter((node) => node.level === "line")
+        .map((line) => String(countOn(line, "operator"))),
+    ),
+    levelsByRole: {
+      operator: levelsOf("operator"),
+      team_lead: levelsOf("team_lead"),
+    },
+    withoutName: members.filter((member) => member.name.trim() === ""),
+  };
+};
+
+const fingerprint = async (value: unknown): Promise<string> =>
+  encodeHex(
+    await crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode(JSON.stringify(value)),
+    ),
+  );
+
 export const createSystemUnderTest = () => ({
   generateHistory,
   generateSiteHierarchy: (seed: number) =>
     describeSiteHierarchy(generateHistory(seed).nodes),
   generateTickets: (seed: number) => describeTickets(generateHistory(seed)),
+  generateMembers: (seed: number) => describeMembers(generateHistory(seed)),
+  fingerprintSiteHierarchyAndTickets: (seed: number): Promise<string> => {
+    const { nodes, tickets } = generateHistory(seed);
+    return fingerprint({ nodes, tickets });
+  },
 });

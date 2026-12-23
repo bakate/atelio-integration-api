@@ -42,6 +42,7 @@ const { view, retry } = useOpening();
       t("opening.retry")
     }}</AppButton>
   </section>
+  <slot v-if="view.shown === 'ready'" />
 </template>
 
 <style scoped>

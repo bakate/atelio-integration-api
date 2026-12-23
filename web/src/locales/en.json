@@ -12,5 +12,19 @@
     "ready": "The shop floor is ready.",
     "failed": "The shop floor did not answer. Check your connection, then try again.",
     "retry": "Try again"
+  },
+  "members": {
+    "title": "Act as a member of the shop floor",
+    "synthetic": "No sign-in: pick anyone. Every member and ticket is synthetic, and the data is reset every night at 03:00 UTC.",
+    "listing": "Listing the members…",
+    "listingFailed": "The members could not be listed.",
+    "retry": "List them again",
+    "member": "{name}, {role} of {branch}",
+    "roles": {
+      "operator": "operator",
+      "teamLead": "team lead"
+    },
+    "acting": "You act as {member}.",
+    "pickingFailed": "The member could not be picked. Try again."
   }
 }

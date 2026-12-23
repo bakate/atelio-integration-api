@@ -1,15 +1,14 @@
 import { defineConfig, devices } from "@playwright/test";
+import { TEST_DATABASE_URL } from "./e2e/test-database.ts";
 import { LOCAL_APP_PORT, LOCAL_ENTRY_POINT_URL } from "./src/local.ts";
 
 const APP_URL = `http://localhost:${LOCAL_APP_PORT}`;
-const TEST_DATABASE_URL =
-  process.env["TEST_DATABASE_URL"] ??
-  "postgres://atelio:atelio@localhost:5433/app_test";
 const reuseExistingServer = !process.env["CI"];
 
 export default defineConfig({
   testDir: "e2e",
   testMatch: "*.e2e.ts",
+  globalSetup: "./e2e/seed.ts",
   forbidOnly: !reuseExistingServer,
   reporter: reuseExistingServer
     ? "list"

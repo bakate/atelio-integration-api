@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
+import MemberPicker from "./members/MemberPicker.vue";
 import OpeningStatus from "./shop-floor/OpeningStatus.vue";
 
 const { t } = useI18n();
@@ -8,7 +9,9 @@ const { t } = useI18n();
 <template>
   <main class="app">
     <h1 class="app__title">{{ t("app.title") }}</h1>
-    <OpeningStatus />
+    <OpeningStatus>
+      <MemberPicker />
+    </OpeningStatus>
   </main>
 </template>
 
