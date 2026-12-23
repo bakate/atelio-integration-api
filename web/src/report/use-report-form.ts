@@ -1,87 +1,150 @@
-import { computed, onMounted, ref, type WritableComputedRef } from "vue";
 import {
-  checkDraft,
-  createDraft,
+  computed,
+  onMounted,
+  onUnmounted,
+  ref,
+  shallowRef,
+  watch,
+  type WritableComputedRef,
+} from "vue";
+import {
   type Draft,
   type DraftProblem,
   lineToPrefill,
 } from "./report-draft.ts";
+import { keepReporting, resumeKeptReporting } from "./report-storage.ts";
 import {
   type LinesReading,
   listLinesToReportOn,
-  type Refusal,
   sendReport,
 } from "./reports.ts";
-
-export type SendingState = Readonly<
-  | { state: "sending" }
-  | { state: "recorded"; title: string }
-  | { state: "refused"; refusal: Refusal }
-  | { state: "failed" }
->;
+import {
+  replayReport,
+  reportsToReplay,
+  secondsBeforeReplay,
+  sendDraft,
+  settleReport,
+  startReporting,
+} from "./send-queue.ts";
 
 type Field = Exclude<keyof Draft, "idempotencyKey">;
 
-export const useReportForm = (memberNodeId: number) => {
+export type ReportFormMember = Readonly<{
+  memberId: number;
+  memberNodeId: number;
+}>;
+
+export const useReportForm = ({ memberId, memberNodeId }: ReportFormMember) => {
   const lines = ref<LinesReading>();
-  const draft = ref<Draft>(createDraft(memberNodeId));
+  const reporting = shallowRef(startReporting(memberNodeId));
   const problems = ref<ReadonlyArray<DraftProblem>>([]);
-  const sending = ref<SendingState>();
+  let failedReplays = 0;
+  let replaying = false;
+  let nextReplay: ReturnType<typeof setTimeout> | undefined;
+  let unmounted = false;
+  let restored = false;
 
   const fieldOf = <Key extends Field>(
     key: Key,
   ): WritableComputedRef<Draft[Key]> =>
     computed({
-      get: () => draft.value[key],
+      get: () => reporting.value.draft[key],
       set: (value) => {
-        draft.value = { ...draft.value, [key]: value };
+        reporting.value = {
+          ...reporting.value,
+          draft: { ...reporting.value.draft, [key]: value },
+        };
       },
     });
+
+  const scheduleReplay = () => {
+    clearTimeout(nextReplay);
+    if (unmounted || replaying) return;
+    if (reportsToReplay(reporting.value).length === 0) {
+      failedReplays = 0;
+      return;
+    }
+    failedReplays += 1;
+    nextReplay = setTimeout(replay, secondsBeforeReplay(failedReplays) * 1000);
+  };
+
+  const replay = async () => {
+    if (replaying) return;
+    clearTimeout(nextReplay);
+    replaying = true;
+    for (const report of reportsToReplay(reporting.value)) {
+      reporting.value = replayReport(reporting.value, report.idempotencyKey);
+      const sending = await sendReport(report);
+      reporting.value = settleReport(reporting.value, {
+        idempotencyKey: report.idempotencyKey,
+        sending,
+      });
+    }
+    replaying = false;
+    scheduleReplay();
+  };
+
+  const replayAtOnce = () => {
+    failedReplays = 0;
+    void replay();
+  };
 
   const list = async () => {
     lines.value = undefined;
     lines.value = await listLinesToReportOn();
     const line =
       lines.value.outcome === "read"
-        ? lineToPrefill(lines.value.lines, memberNodeId)
+        ? lineToPrefill(lines.value.lines, reporting.value.draft.nodeId)
         : undefined;
-    if (line) draft.value = { ...draft.value, nodeId: line.node_id };
+    if (line) nodeId.value = line.node_id;
   };
 
-  // Sent again while it is on its way, as by a double tap, the draft keeps its key: v2 records it
-  // once. The answers to a draft already recorded change nothing.
   const send = async () => {
-    const sent = draft.value;
-    const checked = checkDraft(sent);
-    if (checked.outcome === "incomplete") {
-      problems.value = checked.problems;
+    const sent = sendDraft(reporting.value);
+    if (sent.outcome === "incomplete") {
+      problems.value = sent.problems;
       return;
     }
     problems.value = [];
-    sending.value = { state: "sending" };
-    const sendingDone = await sendReport(checked.report);
-    if (draft.value.idempotencyKey !== sent.idempotencyKey) return;
-    if (sendingDone.outcome === "recorded") {
-      sending.value = { state: "recorded", title: checked.report.title };
-      draft.value = createDraft(sent.nodeId);
-      return;
-    }
-    sending.value =
-      sendingDone.outcome === "refused"
-        ? { state: "refused", refusal: sendingDone.refusal }
-        : { state: "failed" };
+    reporting.value = sent.reporting;
+    const sending = await sendReport(sent.report);
+    reporting.value = settleReport(reporting.value, {
+      idempotencyKey: sent.report.idempotencyKey,
+      sending,
+    });
+    scheduleReplay();
   };
 
-  onMounted(list);
+  const nodeId = fieldOf("nodeId");
+
+  watch(reporting, (current) => {
+    if (restored) void keepReporting(memberId, current);
+  });
+
+  onMounted(async () => {
+    const kept = await resumeKeptReporting(memberId);
+    if (kept) reporting.value = kept;
+    restored = true;
+    window.addEventListener("online", replayAtOnce);
+    void replay();
+    await list();
+  });
+
+  onUnmounted(() => {
+    unmounted = true;
+    clearTimeout(nextReplay);
+    window.removeEventListener("online", replayAtOnce);
+  });
 
   return {
     lines,
-    nodeId: fieldOf("nodeId"),
+    nodeId,
     category: fieldOf("category"),
     title: fieldOf("title"),
     description: fieldOf("description"),
     problems,
-    sending,
+    notice: computed(() => reporting.value.notice),
+    queue: computed(() => reporting.value.queue),
     list,
     send,
   };

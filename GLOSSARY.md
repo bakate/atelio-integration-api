@@ -110,6 +110,16 @@ _Avoid_: Late, overdue, stuck, blocked (an action waiting on another)
 Said of a ticket resolved for 7 days or more, whose effectiveness verification is waiting, whenever the last huddle was.
 _Avoid_: Overdue, pending, to review
 
+## Reporting from the floor
+
+**Draft** (fr. _brouillon_):
+A report an operator or a team lead is writing, kept on their device at every field with the idempotency key it will be sent with.
+_Avoid_: Form, unsent ticket
+
+**Send queue** (fr. _file d'envoi_):
+The reports a device sent without an answer, kept unchanged and sent again with their key until v2 records or refuses them.
+_Avoid_: Outbox, retry list, offline mode
+
 ## Integration
 
 **Integration client** (fr. _client d'intégration_):

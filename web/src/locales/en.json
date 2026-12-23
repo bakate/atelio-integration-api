@@ -103,7 +103,14 @@
     "send": "Send the report",
     "sending": "Sending the report…",
     "recorded": "Recorded: {title}. Your team lead will see it at the next huddle.",
-    "failed": "The report could not be sent. Check your connection, then send it again: it will not be recorded twice.",
+    "waiting": "No network: {title} waits on this device, and will be sent when the network returns. You can report the next deviation.",
+    "queue": {
+      "heading": "Sent from this device",
+      "waiting": "Waiting for the network",
+      "sending": "Sending…",
+      "recorded": "Recorded",
+      "refused": "Refused: it comes back to the form once the report being written is sent"
+    },
     "refusals": {
       "sessionEnded": "Your demo session ended. Pick your member again, then send the report: it will not be recorded twice.",
       "unknownLine": "This line is no longer in your branch. Choose another, then send the report again.",
