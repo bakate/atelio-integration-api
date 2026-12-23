@@ -38,7 +38,7 @@ The routes only map the outcome to its answer, through one lookup table that nam
 
 - **A transition table**, a typed lookup from state and command to the next state, written once.
 - **A decision without I/O**: a function that takes a ticket, a command and the member, and returns what to change, or that the command is not allowed. It reads no database, no clock and no request.
-- **One conditional write through Drizzle**: an `UPDATE` whose conditions are the ticket, the scope and the version sent, so a change committed since never gets overwritten. When it changes no row, one read tells changed since, deleted and not found apart.
+- **One read, then one conditional write through Drizzle**: the read gives the decision its ticket, and tells not found, deleted and changed since apart; the `UPDATE`'s conditions are the ticket, the scope and the version read, so a change committed between the two never gets overwritten. When it changes no row, a second read says what happened. The version is the ticket's update time (ADR 0018).
 
 The table and the decision stay private to the module: they are where the rules can be read and changed, without Drizzle or Hono, but no route calls them. The queries stay where the coupling to PostgreSQL can be seen, as ADR 0008 listed it.
 

@@ -2,9 +2,11 @@ import type { Context } from "hono";
 import type { Credential } from "./authentication.ts";
 import type { DemoSessionAuthentication } from "./demo-sessions.ts";
 import type { Permission } from "./scope.ts";
+import type { TicketCommand, TicketState } from "./ticket-commands.ts";
+import type { Ticket } from "./tickets.ts";
 
 export type Problem = Readonly<{
-  status: 400 | 401 | 403 | 404 | 502 | 504;
+  status: 400 | 401 | 403 | 404 | 409 | 412 | 428 | 502 | 504;
   title: string;
   detail: string;
 }>;
@@ -35,6 +37,20 @@ const PERMISSION_HOLDERS = {
   "API key": "The API key is valid, but lacks",
   "demo session": "The member's role lacks",
 } as const satisfies Record<Credential, string>;
+
+const STATE_NAMES = {
+  reported: "reported",
+  taken_on: "taken on",
+  resolved: "resolved",
+  closed: "closed",
+} as const satisfies Record<TicketState, string>;
+
+const COMMAND_NAMES = {
+  "take on": "taking it on",
+  "resolve": "resolving it",
+  "verify, verified": "recording its effectiveness verification",
+  "verify, refuted": "recording its effectiveness verification",
+} as const satisfies Record<TicketCommand, string>;
 
 export const v2Problems = {
   invalidSyncRequest: (detail: string): Problem => ({
@@ -90,6 +106,35 @@ export const v2Problems = {
     status: 404,
     title: "Unknown ticket",
     detail: "No ticket has this id in your scope.",
+  },
+  commandNotAllowed: (
+    state: TicketState,
+    command: TicketCommand,
+  ): Problem => ({
+    status: 409,
+    title: "Not allowed from the ticket's state",
+    detail: `The ticket is ${STATE_NAMES[state]}: ${
+      COMMAND_NAMES[command]
+    } is not allowed from that state.`,
+  }),
+  ticketChanged: (ticket: Ticket): Problem & Readonly<{ ticket: Ticket }> => ({
+    status: 412,
+    title: "Ticket changed since you read it",
+    detail:
+      "Someone changed the ticket since the version of `If-Match`: nothing was done. `ticket` is its current version, and the `ETag` its tag.",
+    ticket,
+  }),
+  versionRequired: {
+    status: 428,
+    title: "Version required",
+    detail:
+      "Send the `ETag` of the version you read in `If-Match`, so that a change made since is never overwritten.",
+  },
+  invalidEffectivenessVerification: {
+    status: 400,
+    title: "Invalid effectiveness verification",
+    detail:
+      'Send its outcome: `{ "outcome": "verified" }` or `{ "outcome": "refuted" }`.',
   },
 } as const satisfies Record<
   string,

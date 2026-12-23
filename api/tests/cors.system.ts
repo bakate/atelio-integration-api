@@ -12,6 +12,25 @@ export const createSystemUnderTest = async () => {
     appOrigin: APP_ORIGIN,
   });
 
+  const askBefore = async (
+    { origin, method, headers, path = "/v2/tickets" }: Readonly<
+      { origin: string; method: string; headers: string; path?: string }
+    >,
+  ) => {
+    const answer = await app.request(path, {
+      method: "OPTIONS",
+      headers: {
+        Origin: origin,
+        "Access-Control-Request-Method": method,
+        "Access-Control-Request-Headers": headers,
+      },
+    });
+    return {
+      allowedOrigin: answer.headers.get("Access-Control-Allow-Origin"),
+      allowedHeaders: answer.headers.get("Access-Control-Allow-Headers"),
+    };
+  };
+
   return {
     callV2From: async (origin: string) => {
       const answer = await app.request(DESCRIPTION_PATH, {
@@ -23,20 +42,15 @@ export const createSystemUnderTest = async () => {
         allowedOrigin: answer.headers.get("Access-Control-Allow-Origin"),
       };
     },
-    askBeforeSendingACredentialFrom: async (origin: string) => {
-      const answer = await app.request("/v2/tickets", {
-        method: "OPTIONS",
-        headers: {
-          Origin: origin,
-          "Access-Control-Request-Method": "GET",
-          "Access-Control-Request-Headers": "authorization",
-        },
-      });
-      return {
-        allowedOrigin: answer.headers.get("Access-Control-Allow-Origin"),
-        allowedHeaders: answer.headers.get("Access-Control-Allow-Headers"),
-      };
-    },
+    askBeforeSendingACredentialFrom: (origin: string) =>
+      askBefore({ origin, method: "GET", headers: "authorization" }),
+    askBeforeActingOnATicketFrom: (origin: string) =>
+      askBefore({
+        origin,
+        method: "POST",
+        headers: "authorization,content-type,if-match",
+        path: "/v2/tickets/1/take-on",
+      }),
     [Symbol.asyncDispose]: () => testDatabase[Symbol.asyncDispose](),
   };
 };

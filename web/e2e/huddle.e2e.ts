@@ -1,5 +1,41 @@
 import { expect, test } from "@playwright/test";
+import en from "../src/locales/en.json" with { type: "json" };
 import { createSystemUnderTest } from "./huddle.system.ts";
+
+const noticeOf = (state: string) =>
+  en.huddle.notices.applied.replace("{state}", state);
+
+// First of the file: they act on the new tickets, which ending the huddle below leaves behind.
+test("Given the team lead's huddle, when they take a new ticket on, then it shows as taken on and offers to resolve it, with no accessibility violation", async ({
+  page,
+  browser,
+}) => {
+  const system = createSystemUnderTest({ page, browser });
+  await system.openTheAppAsTheTeamLead();
+
+  const title = await system.takeOnANewTicket();
+
+  await expect(system.ticketTitled(title)).toContainText(
+    noticeOf(en.huddle.statesInSentence.takenOn),
+  );
+  await expect(system.resolveOfferedOn(title)).toBeVisible();
+  expect(await system.findAccessibilityViolations()).toEqual([]);
+});
+
+test("Given the team lead's huddle, when they refute a due verification, then the ticket shows as taken on again and offers to resolve it", async ({
+  page,
+  browser,
+}) => {
+  const system = createSystemUnderTest({ page, browser });
+  await system.openTheAppAsTheTeamLead();
+
+  const title = await system.refuteAVerificationDue();
+
+  await expect(system.ticketTitled(title)).toContainText(
+    noticeOf(en.huddle.statesInSentence.takenOn),
+  );
+  await expect(system.resolveOfferedOn(title)).toBeVisible();
+});
 
 test("Given the demonstration zone's last huddle yesterday, when its team lead opens it on a tablet and ends it, then the next huddle, on another tablet, starts where it stopped: only the stalled tickets and the verifications due, ended by that team lead, with no accessibility violation", async ({
   page,

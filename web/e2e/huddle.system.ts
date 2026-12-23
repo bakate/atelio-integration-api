@@ -41,6 +41,18 @@ export const createSystemUnderTest = ({ page, browser }: Fixtures) => {
   const group = (name: HuddleGroup) =>
     huddle.getByRole("region", { name: GROUP_TITLES[name] });
 
+  // The first ticket of the group that offers the action; its title, to find it again.
+  const act = async ({
+    in: name,
+    action,
+  }: Readonly<{ in: HuddleGroup; action: string }>): Promise<string> => {
+    const button = group(name).getByRole("button", { name: action }).first();
+    const describedBy = await button.getAttribute("aria-describedby");
+    const title = await page.locator(`[id="${describedBy}"]`).innerText();
+    await button.click();
+    return title;
+  };
+
   return {
     openTheAppAsTheTeamLead: async () => {
       await page.goto("/");
@@ -60,6 +72,17 @@ export const createSystemUnderTest = ({ page, browser }: Fixtures) => {
         .click();
     },
     huddle: () => huddle,
+    takeOnANewTicket: () =>
+      act({ in: "new", action: en.huddle.actions.takeOn }),
+    refuteAVerificationDue: () =>
+      act({ in: "verification_due", action: en.huddle.actions.refuted }),
+    ticketTitled: (title: string) =>
+      huddle.getByRole("listitem").filter({ hasText: title }),
+    resolveOfferedOn: (title: string) =>
+      huddle
+        .getByRole("listitem")
+        .filter({ hasText: title })
+        .getByRole("button", { name: en.huddle.actions.resolve }),
     groupsWithoutTickets: async (): Promise<ReadonlyArray<HuddleGroup>> => {
       const counts = await Promise.all(
         HUDDLE_GROUPS.map((name) => group(name).getByRole("listitem").count()),

@@ -39,7 +39,7 @@ Deno.test("Given a ticket on every node, when a key scoped to the organisation l
   ]);
 });
 
-Deno.test("Given a reported ticket, when it is listed, then it tells its node, category, title, state and times", async () => {
+Deno.test("Given a reported ticket, when it is listed, then it tells its node, category, title, state, owner and times", async () => {
   await using system = await createSystemUnderTest();
   await system.reportTicketOn("Site D");
   const key = await system.issueKey({ scope: "Site D" });
@@ -52,6 +52,7 @@ Deno.test("Given a reported ticket, when it is listed, then it tells its node, c
     category: "safety",
     title: "Guard rail missing",
     state: "reported",
+    owner_id: null,
     reported_at: "2026-09-01T08:00:00Z",
     updated_at: "2026-09-01T08:00:00Z",
   }]);

@@ -58,6 +58,31 @@
       "delivery": "Delivery",
       "people": "People"
     },
-    "others": "No other ticket of the zone. | {count} other ticket of the zone, unchanged. | {count} other tickets of the zone, unchanged."
+    "others": "No other ticket of the zone. | {count} other ticket of the zone, unchanged. | {count} other tickets of the zone, unchanged.",
+    "states": {
+      "reported": "Reported",
+      "takenOn": "Taken on",
+      "resolved": "Resolved",
+      "closed": "Closed"
+    },
+    "statesInSentence": {
+      "reported": "reported",
+      "takenOn": "taken on",
+      "resolved": "resolved",
+      "closed": "closed"
+    },
+    "actions": {
+      "takeOn": "Take on",
+      "resolve": "Resolve",
+      "verified": "Verified",
+      "refuted": "Refuted"
+    },
+    "notices": {
+      "applied": "Done: the ticket is now {state}.",
+      "changedByAColleague": "A colleague changed this ticket first: it is now {state}. Nothing was overwritten.",
+      "notAllowed": "Not possible from the ticket's current state. Read the huddle again.",
+      "deleted": "This ticket was deleted.",
+      "failed": "The action did not reach the shop floor. Try again."
+    }
   }
 }

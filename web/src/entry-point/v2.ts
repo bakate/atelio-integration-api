@@ -34,23 +34,37 @@ export type V2Request<Body> = Readonly<{
   schema: z.ZodType<Body>;
   /** Sent as JSON in a POST; without it, the call is a GET. */
   post?: unknown;
+  /** The `ETag` of the version the call acts on. */
+  ifMatch?: string;
   signal?: AbortSignal;
 }>;
 
-/** Never throws: an unreachable entry point or an unexpected body is `failed`. */
+/**
+ * Never throws: an unreachable entry point or an unexpected body is `failed`. A refusal keeps its
+ * body, for a schema to read.
+ */
 export type V2Answer<Body> = Readonly<
   | { outcome: "answered"; body: Body }
-  | { outcome: "refused"; status: number }
+  | { outcome: "refused"; status: number; body: unknown }
   | { outcome: "failed" }
 >;
 
+const readRefusal = async (response: Response): Promise<unknown> => {
+  try {
+    return await response.json();
+  } catch {
+    return undefined;
+  }
+};
+
 const send = async <Body>(
-  { path, schema, post, signal }: V2Request<Body>,
+  { path, schema, post, ifMatch, signal }: V2Request<Body>,
   token: string | undefined,
 ): Promise<V2Answer<Body>> => {
   const headers = new Headers();
   if (post !== undefined) headers.set("Content-Type", "application/json");
   if (token !== undefined) headers.set("Authorization", `Member ${token}`);
+  if (ifMatch !== undefined) headers.set("If-Match", ifMatch);
   try {
     const response = await fetch(new URL(path, ENTRY_POINT_URL), {
       method: post === undefined ? "GET" : "POST",
@@ -59,8 +73,11 @@ const send = async <Body>(
       signal: signal ?? null,
     });
     if (!response.ok) {
-      await response.body?.cancel();
-      return { outcome: "refused", status: response.status };
+      return {
+        outcome: "refused",
+        status: response.status,
+        body: await readRefusal(response),
+      };
     }
     const body = schema.safeParse(await response.json());
     return body.success

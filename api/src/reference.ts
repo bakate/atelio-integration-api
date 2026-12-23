@@ -3,6 +3,7 @@ import { DEMO_SESSION_DURATION } from "./demo-sessions.ts";
 import { describePaths } from "./operation.ts";
 import { PROBLEM_CONTENT_TYPE } from "./problem.ts";
 import { node, PERMISSIONS, ROLES, ticket } from "./schema.ts";
+import { VERIFICATION_OUTCOMES } from "./ticket-commands.ts";
 import { TICKETS_READ } from "./ticket-operations.ts";
 import { V1_DEPRECATION } from "./v1-proxy.ts";
 import { V2_OPERATIONS } from "./v2-operations.ts";
@@ -47,6 +48,14 @@ The promise: **no lost ticket, and never the same ticket version twice**. A tick
 a sync may come back in its newer version, so **upsert by \`id\`**. A tombstone,
 \`{ "id", "deleted_at" }\`, means: delete your copy of this ticket.
 
+## Commands
+
+A member acts on a ticket by its commands, named in the words of the shop floor: take it on,
+resolve it, record its effectiveness verification. Each one requires \`If-Match\`, the \`ETag\` of
+the version the member read: a ticket changed since answers **412** with its current version, and
+nothing is done, so no one overwrites a colleague's change without knowing. A command the ticket's
+state does not allow answers **409**.
+
 ## Errors
 
 Every error is a problem (RFC 9457), \`${PROBLEM_CONTENT_TYPE}\`. Rely on its \`status\`: the
@@ -75,7 +84,7 @@ export const V2_DESCRIPTION = {
     headers: {
       ETag: {
         description:
-          "The version of the answer. It changes with every change of the ticket.",
+          "The version of the ticket: its `updated_at`, quoted. It changes with every change of the ticket. Send it back in `If-None-Match` to read, or `If-Match` to act.",
         schema: { type: "string" },
       },
     },
@@ -90,6 +99,7 @@ export const V2_DESCRIPTION = {
           "category",
           "title",
           "state",
+          "owner_id",
           "reported_at",
           "updated_at",
         ],
@@ -106,6 +116,10 @@ export const V2_DESCRIPTION = {
           },
           title: { type: "string" },
           state: { type: "string", enum: ticket.state.enumValues },
+          owner_id: {
+            type: ["integer", "null"],
+            description: "The member who took it on, if anyone has.",
+          },
           reported_at: { type: "string", format: "date-time" },
           updated_at: {
             type: "string",
@@ -288,6 +302,33 @@ export const V2_DESCRIPTION = {
             description: "The `cursor` of `GET /v2/huddles/current`, as is.",
           },
         },
+      },
+      EffectivenessVerification: {
+        type: "object",
+        required: ["outcome"],
+        properties: {
+          outcome: {
+            type: "string",
+            enum: VERIFICATION_OUTCOMES,
+            description:
+              "Whether the deviation stayed away: `verified` closes the ticket, `refuted` returns it to taken on.",
+          },
+        },
+      },
+      TicketChanged: {
+        allOf: [
+          { $ref: "#/components/schemas/Problem" },
+          {
+            type: "object",
+            required: ["ticket"],
+            properties: {
+              ticket: {
+                $ref: "#/components/schemas/Ticket",
+                description: "Its current version.",
+              },
+            },
+          },
+        ],
       },
       Problem: {
         type: "object",

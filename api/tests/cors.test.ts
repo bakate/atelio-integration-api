@@ -60,6 +60,17 @@ Deno.test("Given the app, when it asks v2 before sending a credential, then v2 a
   });
 });
 
+Deno.test("Given the app, when it asks v2 before acting on a ticket, then v2 accepts the version in If-Match", async () => {
+  await using system = await createSystemUnderTest();
+
+  const answer = await system.askBeforeActingOnATicketFrom(APP_ORIGIN);
+
+  assertEquals(answer, {
+    allowedOrigin: APP_ORIGIN,
+    allowedHeaders: "authorization,content-type,if-match",
+  });
+});
+
 Deno.test("Given another origin, when a page there asks v2 before sending a credential, then v2 does not allow it", async () => {
   await using system = await createSystemUnderTest();
 
