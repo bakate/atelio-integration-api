@@ -83,7 +83,16 @@ Milestone 1 is done: v2 syncs tickets without losing, duplicating or keeping a d
 
 ## Local development
 
-You need [Deno](https://docs.deno.com/runtime/getting_started/installation/) 2.9 or later, [uv](https://docs.astral.sh/uv/getting-started/installation/) and Docker.
+You need [Deno](https://docs.deno.com/runtime/getting_started/installation/) 2.9 or later, [uv](https://docs.astral.sh/uv/getting-started/installation/) and Docker; for the app, Node 24 and pnpm.
+
+**The whole stack in one command**, on `app` seeded with seed 42, **replacing every node, ticket, member and API key in it**:
+
+```bash
+scripts/run-locally.sh           # starts v1, the entry point and the app, checks them, keeps them running
+scripts/run-locally.sh --check   # the same checks, then stops: exits 1 if one fails
+```
+
+It checks v1 through the proxy, the reference, the members to pick from, a demo session, the app's origin and the app, then runs `demo-sync`. The app is then at http://localhost:5173. The steps below do the same by hand.
 
 ```bash
 docker compose up -d --wait   # PostgreSQL on localhost:5433, databases app and app_test
