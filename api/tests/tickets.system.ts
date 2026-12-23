@@ -1,7 +1,6 @@
 import { assert, assertExists } from "@std/assert";
 import { type Outcome, runAdminCommand } from "../src/admin-command.ts";
 import { issueApiKey, type IssuedApiKey } from "../src/api-keys.ts";
-import { createApp } from "../src/app.ts";
 import { apiKey } from "../src/schema.ts";
 import {
   createSiteHierarchy,
@@ -10,7 +9,7 @@ import {
   nodeNameOf,
 } from "./site-hierarchy.ts";
 import { openTestDatabase } from "./test-database.ts";
-import { TEST_SETTINGS } from "./settings.ts";
+import { createCallers } from "./callers.ts";
 
 const readShownKey = ({ succeeded, message }: Outcome): IssuedApiKey => {
   assert(succeeded, message);
@@ -23,7 +22,7 @@ export const createSystemUnderTest = async () => {
   const testDatabase = await openTestDatabase();
   const { database } = testDatabase;
   const tickets = await createSiteHierarchy(database);
-  const app = createApp(database, TEST_SETTINGS);
+  const { anyone, withCredential } = createCallers(database);
 
   const requestKey = (
     scope: NodeName | "Unknown",
@@ -74,11 +73,10 @@ export const createSystemUnderTest = async () => {
       return keys.filter(({ key }) => stored.includes(key));
     },
     listTickets: async (credential?: Readonly<{ key: string }>) => {
-      const response = await app.request("/v2/tickets", {
-        headers: credential
-          ? { Authorization: `Bearer ${credential.key}` }
-          : {},
-      });
+      const caller = credential
+        ? withCredential(`Bearer ${credential.key}`)
+        : anyone;
+      const response = await caller.request("/v2/tickets");
       const body = await response.json();
       const listed: ReadonlyArray<{ node_id: number }> = body.data ?? [];
       const nodesInOrder = listed.map(({ node_id }) => nodeNameOf(node_id));

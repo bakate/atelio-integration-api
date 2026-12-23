@@ -12,10 +12,10 @@ const PAUSE_MILLISECONDS = 150;
 
 Deno.test("Given an API key of an integration client, when it syncs on v2, then the trace tells v2, the route and the integration client, and never the key", async () => {
   await using system = await createSystemUnderTest();
-  const key = await system.issueKey("Dairy BI");
+  const client = await system.connectClient("Dairy BI");
 
   const { traces: [trace] } = await system.syncToEnd({
-    key,
+    client,
     pauseMilliseconds: 0,
   });
 
@@ -23,7 +23,7 @@ Deno.test("Given an API key of an integration client, when it syncs on v2, then 
   assertEquals(trace.apiVersion, "v2");
   assertEquals(trace.route, "/v2/tickets");
   assertEquals(trace.integrationClient, "Dairy BI");
-  assertFalse(trace.values.some((value) => value.includes(key)));
+  assertFalse(trace.values.some((value) => value.includes(client.key)));
 });
 
 Deno.test("Given an unknown API key, when it syncs on v2, then the trace tells v2 and no integration client", async () => {
@@ -51,10 +51,10 @@ Deno.test("Given v1 is down, when a v1 client calls it with its organisation tok
 Deno.test("Given a sync over several pages, a moment apart, when it reaches its last page, then only that page's trace tells the sync's duration, counted from its first page", async () => {
   await using system = await createSystemUnderTest();
   await system.reportTwoTickets();
-  const key = await system.issueKey("Dairy BI");
+  const client = await system.connectClient("Dairy BI");
 
   const { traces } = await system.syncToEnd({
-    key,
+    client,
     pauseMilliseconds: PAUSE_MILLISECONDS,
   });
 
@@ -71,12 +71,12 @@ Deno.test("Given a sync over several pages, a moment apart, when it reaches its 
 
 Deno.test("Given a sync that ended a while ago, when the next one starts from its cursor, then its duration counts from its own first page", async () => {
   await using system = await createSystemUnderTest();
-  const key = await system.issueKey("Dairy BI");
-  const ended = await system.syncToEnd({ key, pauseMilliseconds: 0 });
+  const client = await system.connectClient("Dairy BI");
+  const ended = await system.syncToEnd({ client, pauseMilliseconds: 0 });
   await system.pause(PAUSE_MILLISECONDS);
 
   const { traces: [trace] } = await system.syncToEnd({
-    key,
+    client,
     cursor: ended.cursor,
     pauseMilliseconds: 0,
   });

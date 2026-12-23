@@ -1,11 +1,10 @@
-import { assert, assertExists } from "@std/assert";
+import { assert } from "@std/assert";
 import { decodeBase64Url, encodeBase64Url } from "@std/encoding";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { issueApiKey } from "../src/api-keys.ts";
-import { createApp } from "../src/app.ts";
 import { issueDemoSession } from "../src/demo-sessions.ts";
 import { member } from "../src/schema.ts";
+import { type Caller, createCallers } from "./callers.ts";
 import {
   createSiteHierarchy,
   type EnrolledMember,
@@ -15,7 +14,6 @@ import {
   nodeNameOf,
 } from "./site-hierarchy.ts";
 import { openTestDatabase } from "./test-database.ts";
-import { TEST_SETTINGS } from "./settings.ts";
 
 const OpenedSession = z.object({ token: z.string(), expires_at: z.string() });
 const Page = z.object({ data: z.array(z.object({ node_id: z.number() })) });
@@ -67,23 +65,19 @@ export const createSystemUnderTest = async () => {
   const testDatabase = await openTestDatabase();
   const { database } = testDatabase;
   const { reportTicketOnEveryNode } = await createSiteHierarchy(database);
-  const app = createApp(database, TEST_SETTINGS);
+  const { anyone, withCredential, connectClient, pickMember } = createCallers(
+    database,
+  );
 
-  const askWhoTheyAre = async (headers: HeadersInit) =>
-    readAnswer(await app.request("/v2/me", { headers }));
+  const askWhoTheyAre = async (caller: Caller) =>
+    readAnswer(await caller.request("/v2/me"));
 
-  const actAs = (authorization: string) => ({
-    readMe: () => askWhoTheyAre({ Authorization: authorization }),
+  const actAs = (caller: Caller) => ({
+    readMe: () => askWhoTheyAre(caller),
     readTicketOn: async (name: NodeName) =>
-      readAnswer(
-        await app.request(`/v2/tickets/${nodeIdOf(name)}`, {
-          headers: { Authorization: authorization },
-        }),
-      ),
+      readAnswer(await caller.request(`/v2/tickets/${nodeIdOf(name)}`)),
     listTickets: async () => {
-      const response = await app.request("/v2/tickets", {
-        headers: { Authorization: authorization },
-      });
+      const response = await caller.request("/v2/tickets");
       const { data } = Page.parse(await response.json());
       return {
         status: response.status,
@@ -94,7 +88,7 @@ export const createSystemUnderTest = async () => {
 
   const requestDemoSession = async (body: unknown) =>
     readAnswer(
-      await app.request("/v2/demo-sessions", {
+      await anyone.request("/v2/demo-sessions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
@@ -127,9 +121,9 @@ export const createSystemUnderTest = async () => {
     sendMalformedDemoSessionRequest: (
       kind: (typeof MALFORMED_REQUESTS)[number],
     ) => requestDemoSession(MALFORMED_REQUEST_BODIES[kind]),
-    askWhoTheyAreWithoutCredential: () => askWhoTheyAre({}),
+    askWhoTheyAreWithoutCredential: () => askWhoTheyAre(anyone),
     listMembersToPick: async () => {
-      const response = await app.request("/v2/members");
+      const response = await anyone.request("/v2/members");
       const { data } = MembersToPick.parse(await response.json());
       return {
         status: response.status,
@@ -141,7 +135,7 @@ export const createSystemUnderTest = async () => {
       };
     },
     pickMember: async (picked: EnrolledMember) =>
-      actAs(`Member ${(await openDemoSession(picked)).token}`),
+      actAs(await pickMember(picked)),
     pickMemberAgo: async (
       { id }: EnrolledMember,
       ago: Temporal.Duration,
@@ -151,24 +145,19 @@ export const createSystemUnderTest = async () => {
         now: Temporal.Now.instant().subtract(ago),
       });
       assert(issued.outcome === "issued");
-      return actAs(`Member ${issued.token}`);
+      return actAs(withCredential(`Member ${issued.token}`));
     },
     pickMemberThenChangeItTo: async (
       picked: EnrolledMember,
       other: EnrolledMember,
     ) => {
-      const { token } = await openDemoSession(picked);
-      return actAs(`Member ${signMemberIdInstead(token, other)}`);
+      const { token } = await pickMember(picked);
+      return actAs(
+        withCredential(`Member ${signMemberIdInstead(token, other)}`),
+      );
     },
-    connectClient: async ({ scope }: Readonly<{ scope: NodeName }>) => {
-      const issued = await issueApiKey(database, {
-        integrationClient: "BI",
-        permissions: ["tickets:read"],
-        scopeNodeId: nodeIdOf(scope),
-      });
-      assertExists(issued);
-      return actAs(`Bearer ${issued.key}`);
-    },
+    connectClient: async ({ scope }: Readonly<{ scope: NodeName }>) =>
+      actAs(await connectClient({ scope })),
     [Symbol.asyncDispose]: () => testDatabase[Symbol.asyncDispose](),
   };
 };

@@ -1,9 +1,7 @@
-import { assertEquals, assertExists } from "@std/assert";
-import { issueApiKey } from "../src/api-keys.ts";
-import { createApp } from "../src/app.ts";
+import { assertEquals } from "@std/assert";
+import { type Caller, createCallers } from "./callers.ts";
 import {
   createSiteHierarchy,
-  nodeIdOf,
   type NodeName,
   nodeNameOf,
   takeOnTicketOn,
@@ -13,12 +11,11 @@ import {
   openTestDatabase,
   type TestDatabase,
 } from "./test-database.ts";
-import { TEST_SETTINGS } from "./settings.ts";
 
 type Change = Readonly<{ id: number; state?: string; deleted_at?: string }>;
 
 type Page = Readonly<{
-  key: string;
+  client: Caller;
   status: number;
   changes: ReadonlyArray<Change>;
   collected: ReadonlyArray<string>;
@@ -40,17 +37,16 @@ const createSystemOn = async (testDatabase: TestDatabase) => {
   const { database } = testDatabase;
   const { reportTicketOn, deleteTicketOn, leaveTombstoneOn } =
     await createSiteHierarchy(database);
-  const app = createApp(database, TEST_SETTINGS);
+  const { connectClient } = createCallers(database);
 
-  const requestPage = async (key: string, start: Start): Promise<Page> => {
-    const response = await app.request(
+  const requestPage = async (client: Caller, start: Start): Promise<Page> => {
+    const response = await client.request(
       `/v2/tickets?${new URLSearchParams(start)}`,
-      { headers: { Authorization: `Bearer ${key}` } },
     );
     const body = await response.json();
     const changes: ReadonlyArray<Change> = body.data ?? [];
     return {
-      key,
+      client,
       status: response.status,
       changes,
       collected: changes.map(describeChange),
@@ -60,23 +56,16 @@ const createSystemOn = async (testDatabase: TestDatabase) => {
     };
   };
 
-  const continueSync = ({ key, cursor }: Page): Promise<Page> =>
-    requestPage(key, { cursor, limit: "2" });
+  const continueSync = ({ client, cursor }: Page): Promise<Page> =>
+    requestPage(client, { cursor, limit: "2" });
 
   return {
     reportTicketOn,
     deleteTicketOn,
     leaveTombstoneOn,
     takeOnTicketOn: (name: NodeName) => takeOnTicketOn(database, name),
-    startSync: async (scope: NodeName, start: Start = {}): Promise<Page> => {
-      const issued = await issueApiKey(database, {
-        integrationClient: "BI",
-        permissions: ["tickets:read"],
-        scopeNodeId: nodeIdOf(scope),
-      });
-      assertExists(issued);
-      return requestPage(issued.key, { limit: "2", ...start });
-    },
+    startSync: async (scope: NodeName, start: Start = {}): Promise<Page> =>
+      requestPage(await connectClient({ scope }), { limit: "2", ...start }),
     continueSync,
     followToEnd: async (page: Page): Promise<Page> => {
       const collected: Array<string> = [];
