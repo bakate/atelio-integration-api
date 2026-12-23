@@ -14,6 +14,7 @@ export type Ticket = Readonly<{
   node_id: number;
   category: StoredTicket["category"];
   title: string;
+  description: string;
   state: StoredTicket["state"];
   owner_id: number | null;
   reported_at: string;
@@ -27,6 +28,7 @@ export const presentTicket = (row: StoredTicket): Ticket => ({
   node_id: row.nodeId,
   category: row.category,
   title: row.title,
+  description: row.description,
   state: row.state,
   owner_id: row.ownerId,
   reported_at: isoTime(row.reportedAt),

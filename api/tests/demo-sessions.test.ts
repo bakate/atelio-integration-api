@@ -9,6 +9,7 @@ import { MEMBER_NAME, nodeIdOf } from "./site-hierarchy.ts";
 
 const LINE = "Dairy > Site A > Packaging > Line 1";
 const ZONE = "Dairy > Site A > Packaging";
+const OTHER_LINE = "Dairy > Site A > Packaging > Line 2";
 
 Deno.test("Given members on the demonstration zone, on its line and on another site, when a visitor lists the members to pick from, then they are the zone's, its team lead first", async () => {
   await using system = await createSystemUnderTest();
@@ -94,7 +95,7 @@ Deno.test("Given a ticket on every node, when a team lead lists tickets, then th
 
   const { nodes } = await session.listTickets();
 
-  assertEquals(nodes, [ZONE, LINE]);
+  assertEquals(nodes, [ZONE, LINE, OTHER_LINE]);
 });
 
 Deno.test("Given a ticket on every node, when an operator reads tickets by id, then they read the ticket of their line, and the zone's is unknown to them", async () => {

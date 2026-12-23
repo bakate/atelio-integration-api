@@ -20,3 +20,4 @@
 | [0016](0016-operations-declare-route-and-description.md) | Each v2 operation declares its route and its description together | Accepted |
 | [0017](0017-a-huddle-keeps-the-cursor-it-read-up-to.md) | A huddle keeps the cursor it read up to, and the zone's cursors only move on | Accepted |
 | [0018](0018-etag-is-the-update-time.md) | A ticket's ETag is its update time | Accepted |
+| [0019](0019-a-report-claims-its-idempotency-key-first.md) | A report claims its idempotency key before its ticket | Accepted |

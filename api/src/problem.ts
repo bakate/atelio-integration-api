@@ -1,12 +1,13 @@
 import type { Context } from "hono";
 import type { Credential } from "./authentication.ts";
 import type { DemoSessionAuthentication } from "./demo-sessions.ts";
+import { IDEMPOTENCY_KEYS_KEPT_FOR } from "./reports.ts";
 import type { Permission } from "./scope.ts";
 import type { TicketCommand, TicketState } from "./ticket-commands.ts";
 import type { Ticket } from "./tickets.ts";
 
 export type Problem = Readonly<{
-  status: 400 | 401 | 403 | 404 | 409 | 412 | 428 | 502 | 504;
+  status: 400 | 401 | 403 | 404 | 409 | 412 | 422 | 428 | 502 | 504;
   title: string;
   detail: string;
 }>;
@@ -101,6 +102,28 @@ export const v2Problems = {
     status: 404,
     title: "Unknown member",
     detail: "No member has this id.",
+  },
+  missingIdempotencyKey: {
+    status: 400,
+    title: "Missing idempotency key",
+    detail:
+      "Send a UUID in the header `Idempotency-Key`: create it with the draft of the report, and send the same one each time you send that report again.",
+  },
+  invalidReport: (detail: string): Problem => ({
+    status: 422,
+    title: "Invalid report",
+    detail,
+  }),
+  idempotencyKeyReused: {
+    status: 422,
+    title: "Idempotency key reused",
+    detail:
+      `This idempotency key was sent with another report in the last ${IDEMPOTENCY_KEYS_KEPT_FOR.hours} hours. Create a new key for each draft.`,
+  },
+  unknownNode: {
+    status: 404,
+    title: "Unknown node",
+    detail: "No node has this id in your scope.",
   },
   unknownTicket: {
     status: 404,

@@ -22,7 +22,7 @@ export const Member = z.object({
   name: z.string(),
   role: z.enum(ROLES),
   permissions: z.array(z.string()),
-  branch: z.object({ name: z.string() }),
+  branch: z.object({ node_id: z.number(), name: z.string() }),
 });
 
 export type Member = Readonly<z.infer<typeof Member>>;
@@ -36,6 +36,8 @@ export type V2Request<Body> = Readonly<{
   post?: unknown;
   /** The `ETag` of the version the call acts on. */
   ifMatch?: string;
+  /** The key a report is sent with, created with its draft: v2 records it once. */
+  idempotencyKey?: string;
   signal?: AbortSignal;
 }>;
 
@@ -58,13 +60,16 @@ const readRefusal = async (response: Response): Promise<unknown> => {
 };
 
 const send = async <Body>(
-  { path, schema, post, ifMatch, signal }: V2Request<Body>,
+  { path, schema, post, ifMatch, idempotencyKey, signal }: V2Request<Body>,
   token: string | undefined,
 ): Promise<V2Answer<Body>> => {
   const headers = new Headers();
   if (post !== undefined) headers.set("Content-Type", "application/json");
   if (token !== undefined) headers.set("Authorization", `Member ${token}`);
   if (ifMatch !== undefined) headers.set("If-Match", ifMatch);
+  if (idempotencyKey !== undefined) {
+    headers.set("Idempotency-Key", idempotencyKey);
+  }
   try {
     const response = await fetch(new URL(path, ENTRY_POINT_URL), {
       method: post === undefined ? "GET" : "POST",

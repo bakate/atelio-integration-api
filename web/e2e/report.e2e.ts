@@ -1,0 +1,75 @@
+import { expect, test } from "@playwright/test";
+import { TITLE_MAXIMUM_LENGTH } from "../src/report/report-draft.ts";
+import { createSystemUnderTest, TITLE_TOO_LONG } from "./report.system.ts";
+
+const aTitleNoOtherScenarioUses = () =>
+  `Guard rail missing ${crypto.randomUUID().slice(0, 8)}`;
+
+test("Given an operator, when they open the report form on their phone, then it is filled in with their own line, the only one of their branch", async ({
+  page,
+}) => {
+  const system = createSystemUnderTest(page);
+
+  const ownLine = await system.openTheAppAsAnOperator();
+
+  expect(await system.lineChosen()).toBe(ownLine);
+  expect(await system.linesToChoose()).toEqual([ownLine]);
+  expect(await system.findAccessibilityViolations()).toEqual([]);
+});
+
+test("Given the team lead, when they open the report form, then they can choose another line of their zone", async ({
+  page,
+}) => {
+  const system = createSystemUnderTest(page);
+  await system.openTheAppAsTheTeamLead();
+  const [, anotherLine = ""] = await system.linesToChoose();
+
+  await system.chooseLine(anotherLine);
+
+  expect(await system.lineChosen()).toBe(anotherLine);
+  expect(await system.findAccessibilityViolations()).toEqual([]);
+});
+
+test("Given an operator, when they report a deviation with a double tap, then their team lead's next huddle shows one ticket, with no accessibility violation", async ({
+  page,
+}) => {
+  const system = createSystemUnderTest(page);
+  const title = aTitleNoOtherScenarioUses();
+  await system.openTheAppAsAnOperator();
+  await system.writeReport(title);
+
+  await system.sendWithADoubleTap();
+
+  expect(await system.findAccessibilityViolations()).toEqual([]);
+  expect(await system.newTicketsOfTheHuddleTitled(title)).toBe(1);
+});
+
+test("Given an operator whose report was recorded but whose answer was lost, when they send it again, then their team lead's next huddle shows one ticket, with no accessibility violation", async ({
+  page,
+}) => {
+  const system = createSystemUnderTest(page);
+  const title = aTitleNoOtherScenarioUses();
+  await system.openTheAppAsAnOperator();
+  await system.writeReport(title);
+  await system.givenTheAnswerToTheNextReportIsLost();
+  await system.sendAndSeeItFail();
+
+  await system.sendAgain();
+
+  expect(await system.findAccessibilityViolations()).toEqual([]);
+  expect(await system.newTicketsOfTheHuddleTitled(title)).toBe(1);
+});
+
+test("Given an operator, when they send a report whose title is too long, then the form tells them, and sends nothing", async ({
+  page,
+}) => {
+  const system = createSystemUnderTest(page);
+  await system.openTheAppAsAnOperator();
+  await system.writeReport("x".repeat(TITLE_MAXIMUM_LENGTH + 1));
+
+  await system.send();
+
+  await expect(system.problems()).toHaveText(TITLE_TOO_LONG);
+  await expect(system.sending()).toBeEmpty();
+  expect(await system.findAccessibilityViolations()).toEqual([]);
+});

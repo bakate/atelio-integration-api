@@ -90,6 +90,15 @@ def test_given_a_ticket_when_a_client_reads_it_then_it_gets_that_ticket(system):
     assert answer["title"] == ticket.title
 
 
+def test_given_a_ticket_with_a_description_when_a_client_reads_it_then_v1_does_not_show_it(system):
+    ticket = system.report_ticket_with_description()
+
+    answer = system.read_ticket(ticket.id)
+
+    assert answer["id"] == ticket.id
+    assert "description" not in answer
+
+
 def test_given_an_unknown_ticket_when_a_client_reads_it_then_it_is_not_found(system, not_found):
     answer = system.read_ticket(UNKNOWN_TICKET_ID)
 

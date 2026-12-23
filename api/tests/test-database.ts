@@ -1,7 +1,14 @@
 import { assertEquals } from "@std/assert";
 import { sql } from "drizzle-orm";
 import { connect, type Database } from "../src/database.ts";
-import { apiKey, huddle, member, node, ticket } from "../src/schema.ts";
+import {
+  apiKey,
+  huddle,
+  member,
+  node,
+  reportIdempotencyKey,
+  ticket,
+} from "../src/schema.ts";
 
 export const TEST_DATABASE_URL = Deno.env.get("TEST_DATABASE_URL") ??
   "postgres://atelio:atelio@localhost:5433/app_test";
@@ -56,7 +63,7 @@ export const openSharedTestDatabase = async (): Promise<SharedTestDatabase> => {
   assertEquals(
     nodesAlreadyThere,
     0,
-    "The test database is not empty: an interrupted run may have left its rows. Empty its tables api_key, huddle, member, ticket and node.",
+    "The test database is not empty: an interrupted run may have left its rows. Empty its tables api_key, huddle, member, report_idempotency_key, ticket and node.",
   );
 
   return {
@@ -79,7 +86,7 @@ export const openSharedTestDatabase = async (): Promise<SharedTestDatabase> => {
       // A transaction left open by a failed scenario would block the rest.
       await Promise.allSettled(commits.map((commit) => commit()));
       await database.execute(
-        sql`TRUNCATE ${apiKey}, ${huddle}, ${member}, ${ticket}, ${node}`,
+        sql`TRUNCATE ${apiKey}, ${huddle}, ${member}, ${reportIdempotencyKey}, ${ticket}, ${node}`,
       );
       await close();
     },

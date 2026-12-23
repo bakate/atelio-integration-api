@@ -12,11 +12,12 @@ def insert_node(node_id, level, parent=None):
     )
 
 
-def insert_ticket(node, title="Guard rail missing", updated_at=REPORTED_AT):
+def insert_ticket(node, title="Guard rail missing", updated_at=REPORTED_AT, description=""):
     return Ticket.objects.create(
         node=node,
         category="safety",
         title=title,
+        description=description,
         state="reported",
         reported_at=REPORTED_AT,
         updated_at=updated_at,

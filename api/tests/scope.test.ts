@@ -17,6 +17,7 @@ const SCENARIOS: ReadonlyArray<Scenario> = [
       "Dairy > Site A",
       "Dairy > Site A > Packaging",
       "Dairy > Site A > Packaging > Line 1",
+      "Dairy > Site A > Packaging > Line 2",
       "Dairy > Site B",
     ],
   },
@@ -27,6 +28,7 @@ const SCENARIOS: ReadonlyArray<Scenario> = [
       "Dairy > Site A",
       "Dairy > Site A > Packaging",
       "Dairy > Site A > Packaging > Line 1",
+      "Dairy > Site A > Packaging > Line 2",
     ],
   },
   {
@@ -35,6 +37,7 @@ const SCENARIOS: ReadonlyArray<Scenario> = [
     branch: [
       "Dairy > Site A > Packaging",
       "Dairy > Site A > Packaging > Line 1",
+      "Dairy > Site A > Packaging > Line 2",
     ],
   },
   {

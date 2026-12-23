@@ -15,18 +15,29 @@ type RecordedRequest = Readonly<{
 
 export const recordedExchanges = contract.exchanges;
 
+// Only the recorded columns, so that a column added since takes its default.
+const insertRecorded = (
+  database: Database,
+  { table, rows }: Readonly<
+    { table: string; rows: ReadonlyArray<Record<string, unknown>> }
+  >,
+) => {
+  const columns = sql.join(
+    Object.keys(rows[0] ?? {}).map((column) => sql.identifier(column)),
+    sql`, `,
+  );
+  return database.execute(
+    sql`INSERT INTO ${sql.identifier(table)} (${columns}) SELECT ${columns}
+      FROM json_populate_recordset(NULL::${sql.identifier(table)}, ${
+      JSON.stringify(rows)
+    }::json)`,
+  );
+};
+
 const insertRecordedRows = async (database: Database): Promise<void> => {
   const { nodes, tickets } = contract.given;
-  await database.execute(
-    sql`INSERT INTO node SELECT * FROM json_populate_recordset(NULL::node, ${
-      JSON.stringify(nodes)
-    }::json)`,
-  );
-  await database.execute(
-    sql`INSERT INTO ticket SELECT * FROM json_populate_recordset(NULL::ticket, ${
-      JSON.stringify(tickets)
-    }::json)`,
-  );
+  await insertRecorded(database, { table: "node", rows: nodes });
+  await insertRecorded(database, { table: "ticket", rows: tickets });
 };
 
 export const createSystemUnderTest = async () => {

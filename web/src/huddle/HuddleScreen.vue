@@ -8,8 +8,8 @@ import {
 } from "@lucide/vue";
 import { useI18n } from "vue-i18n";
 import AppButton from "../design/AppButton.vue";
+import { CATEGORY_NAMES } from "../shop-floor/categories.ts";
 import {
-  type Category,
   HUDDLE_GROUPS,
   type HuddleGroup,
   type TicketState,
@@ -39,14 +39,6 @@ const GROUP_EMPTY = {
   verification_due: "huddle.empty.verificationDue",
   deleted: "huddle.empty.deleted",
 } as const satisfies Record<HuddleGroup, string>;
-
-const CATEGORY_NAMES = {
-  safety: "huddle.categories.safety",
-  quality: "huddle.categories.quality",
-  cost: "huddle.categories.cost",
-  delivery: "huddle.categories.delivery",
-  people: "huddle.categories.people",
-} as const satisfies Record<Category, string>;
 
 const STATE_NAMES = {
   reported: "huddle.states.reported",

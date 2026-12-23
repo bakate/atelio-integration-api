@@ -35,7 +35,8 @@ export const createSystemUnderTest = async () => {
       return {
         nodes: await database.select().from(node).orderBy(node.id),
         members: await database.select().from(member).orderBy(member.id),
-        tickets: tickets.map((row) => ({
+        // A history has no description: its tickets keep the column's default.
+        tickets: tickets.map(({ description: _description, ...row }) => ({
           ...row,
           reportedAt: isoTime(row.reportedAt),
           updatedAt: isoTime(row.updatedAt),
