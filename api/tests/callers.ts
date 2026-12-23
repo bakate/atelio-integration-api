@@ -3,6 +3,7 @@ import { z } from "zod";
 import { type ApiKeyPermission, issueApiKey } from "../src/api-keys.ts";
 import { createApp } from "../src/app.ts";
 import type { Database } from "../src/database.ts";
+import type { Settings } from "../src/settings.ts";
 import { TEST_SETTINGS } from "./settings.ts";
 import {
   type EnrolledMember,
@@ -30,8 +31,11 @@ const OpenedDemoSession = z.object({
  * The entry point as its callers reach it: an integration client with its API key, a member with
  * the demo session a visitor opened, anyone without a credential, or a credential written by hand.
  */
-export const createCallers = (database: Database) => {
-  const app = createApp(database, TEST_SETTINGS);
+export const createCallers = (
+  database: Database,
+  settings: Settings = TEST_SETTINGS,
+) => {
+  const app = createApp(database, settings);
 
   const withCredential = (authorization?: string): Caller => ({
     request: async (path, init = {}) => {

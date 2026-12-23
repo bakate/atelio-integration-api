@@ -5,9 +5,10 @@ import { IDEMPOTENCY_KEYS_KEPT_FOR } from "./reports.ts";
 import type { Permission } from "./scope.ts";
 import type { TicketCommand, TicketState } from "./ticket-commands.ts";
 import type { Ticket } from "./tickets.ts";
+import type { LimitedBy, WriteLimit } from "./write-limits.ts";
 
 export type Problem = Readonly<{
-  status: 400 | 401 | 403 | 404 | 409 | 412 | 422 | 428 | 502 | 504;
+  status: 400 | 401 | 403 | 404 | 409 | 412 | 422 | 428 | 429 | 502 | 504;
   title: string;
   detail: string;
 }>;
@@ -33,6 +34,12 @@ const DEMO_SESSION_ERRORS = {
   Exclude<DemoSessionAuthentication["outcome"], "authenticated"> | "missing",
   string
 >;
+
+const WRITE_LIMIT_HOLDERS = {
+  "demo session": "This demo session",
+  "address": "Your address",
+  "demonstration": "The whole demonstration",
+} as const satisfies Record<LimitedBy, string>;
 
 const PERMISSION_HOLDERS = {
   "API key": "The API key is valid, but lacks",
@@ -153,6 +160,16 @@ export const v2Problems = {
     detail:
       "Send the `ETag` of the version you read in `If-Match`, so that a change made since is never overwritten.",
   },
+  tooManyWrites: (
+    limitedBy: LimitedBy,
+    { writes, per }: WriteLimit,
+  ): Problem => ({
+    status: 429,
+    title: "Too many writes",
+    detail: `${WRITE_LIMIT_HOLDERS[limitedBy]} wrote ${writes} times in ${
+      per.total("seconds")
+    } seconds, the limit of the public demonstration: nothing was done. Send it again after the seconds of \`Retry-After\`. Reads are not limited.`,
+  }),
   invalidEffectivenessVerification: {
     status: 400,
     title: "Invalid effectiveness verification",

@@ -1,0 +1,69 @@
+name: Reset the demonstration
+
+on:
+  schedule:
+    # The member picker tells visitors 03:00 UTC.
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: reset-demonstration
+  cancel-in-progress: false
+
+jobs:
+  reset:
+    name: Reload the seed, issue the keys again, check v2 and v1
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: denoland/setup-deno@v2.0.5
+        with:
+          deno-version: v2.9.x
+      - run: deno ci
+      - name: Reload the seed and issue again the API keys production needs
+        working-directory: generator
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          # One per entry of PRODUCTION_API_KEYS, in generator/src/reset-demonstration.ts.
+          DAIRY_BI_API_KEY: ${{ secrets.DAIRY_BI_API_KEY }}
+        run: deno task reset
+      - name: Check that v2 and v1 answer through the entry point
+        env:
+          ENTRY_POINT_URL: ${{ vars.ENTRY_POINT_URL }}
+          DAIRY_BI_API_KEY: ${{ secrets.DAIRY_BI_API_KEY }}
+          ORGANISATION_TOKEN: ${{ secrets.ORGANISATION_TOKEN }}
+        run: |
+          # Render's free plan stops idle services: the entry point answers 504 while v1 wakes up.
+          answers() { # name, then curl's arguments
+            local name=$1 status=000
+            shift
+            for _ in $(seq 1 20); do
+              status=$(curl -s -o /dev/null -w '%{http_code}' --max-time 100 "$@" || true)
+              if [[ $status == 200 ]]; then echo "$name answers 200"; return 0; fi
+              sleep 10
+            done
+            echo "::error::$name answered $status"
+            return 1
+          }
+          answers v2 -H "Authorization: Bearer $DAIRY_BI_API_KEY" "$ENTRY_POINT_URL/v2/tickets?limit=1"
+          answers v1 -H "Authorization: Token $ORGANISATION_TOKEN" "$ENTRY_POINT_URL/v1/tickets?offset=0&limit=1"
+      - name: Open an issue, or comment the one open
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: The nightly reset of the demonstration failed
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          body="The reset of $(date -u +%F) failed: $RUN. Until it passes, the demonstration keeps yesterday's data, and maybe no API key."
+          open=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number,title \
+            --jq "map(select(.title == \"$TITLE\"))[0].number // empty")
+          if [[ -n $open ]]; then
+            gh issue comment "$open" --body "$body"
+          else
+            gh issue create --title "$TITLE" --body "$body"
+          fi

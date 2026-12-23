@@ -194,7 +194,7 @@ ORGANISATION_TOKEN='<token>' deno task demo-sync https://atelio-entry-point.onre
 
 Its first line names the database it writes to: check that it reads `Writing to the database neondb on <your Neon host>, from DATABASE_URL.` A line that ends `the local default, because DATABASE_URL is not set.` means the export did not reach the command.
 
-When it ends, even on a failure, `demo-sync` loads the seeded history again: the writer's changes are gone, and so is every API key. Issue the keys again afterwards, as in step 3 of the deployment. It syncs milestone 1's tickets only, without those added to calibrate the demonstration zone's huddle, so that its counts stay those of milestone 1. The history it leaves is placed on today, as `deno task load` places it.
+When it ends, even on a failure, `demo-sync` loads the seeded history again: the writer's changes are gone, and so is every API key. On production, run the nightly reset, step 5 of the [deployment](#deployment), afterwards, `gh workflow run reset-demonstration.yml`, which issues the keys production needs again. It syncs milestone 1's tickets only, without those added to calibrate the demonstration zone's huddle, so that its counts stay those of milestone 1. The history it leaves is placed on today, as `deno task load` places it.
 
 A ticket is **lost** when the sync never returned it, **duplicated** when it returned the same version twice (a newer version is not a duplicate), and a **ghost** when it was deleted but the copy still holds it. The same seed gives the same counts; the command fails if v2 counts any.
 
@@ -252,6 +252,21 @@ curl -i -H 'Authorization: Token <token>' 'https://atelio-entry-point.onrender.c
 Cloudflare reads the Node version from `web/.node-version` and pnpm from `web/package.json`. In the Worker's *Settings → Build*, set the build watch paths to `web/*`. Every other branch then gets a preview at `<preview>-atelio-web.<account>.workers.dev`. Set `APP_ORIGIN` on the entry point to the Worker's production origin, `https://atelio-web.<account>.workers.dev`.
 
 On opening, the app calls v2. While Render wakes the entry point up, it says so after 3 seconds and shows the time waited against the usual minute; after 2 minutes, or on a failed call, it says so and offers to try again.
+
+**5. The nightly reset.** Anyone may write on the demonstration, so every night at 03:00 UTC, the time the member picker shows, [`reset-demonstration.yml`](.github/workflows/reset-demonstration.yml) returns it to its seed (ADR 0021). It runs `deno task reset` in `generator/`: the seed's history, placed on that day, replaces every node, ticket, member, huddle and API key. It then issues again each API key production needs, listed in `PRODUCTION_API_KEYS` in [`generator/src/reset-demonstration.ts`](generator/src/reset-demonstration.ts), with the same key, so integration clients keep theirs. Last, it checks that v2 answers with that key and v1 with its token, through the entry point. A failed reset fails the workflow, and opens an issue titled *The nightly reset of the demonstration failed*, or comments the one already open. In the repository's *Settings → Secrets and variables → Actions*:
+
+| Name | Kind | Value |
+| :--- | :--- | :---- |
+| `DATABASE_URL` | Secret | The Neon primary's direct connection string, as on Render |
+| `DAIRY_BI_API_KEY` | Secret | The key `deno task keys issue` showed in step 3 |
+| `ORGANISATION_TOKEN` | Secret | The v1 token of `ORGANISATION_TOKENS`, after its `=` |
+| `ENTRY_POINT_URL` | Variable | `https://atelio-entry-point.onrender.com` |
+
+Then run it once, `gh workflow run reset-demonstration.yml`, and follow it with `gh run watch`.
+
+GitHub disables a scheduled workflow after 60 days without activity in the repository, and a disabled one fails nothing and opens no issue: after a quiet spell, check *Actions → Reset the demonstration*, and enable it again.
+
+**Writes are limited, reads are not.** Every `POST` of v2, opening a demo session included, counts: 20 a minute per demo session, 60 per address, the first of `X-Forwarded-For`, and 300 for the whole demonstration, which holds even when a client lies about its address (ADR 0021). Beyond one of them a write answers 429 with `Retry-After`, the seconds until the limit accepts one again, and does nothing. The counters live in the entry point's memory: a restart forgets them.
 
 **The first call after a while is slow.** Render's free plan stops a service after 15 minutes without traffic, and takes about a minute to start it again. A call then waits for the entry point to start, which wakes v1 at once, so that a v1 call waits for both starts at the same time rather than one after the other. The entry point waits up to 90 seconds for v1, then answers 504: send the same call again. Neon also suspends its compute after 5 minutes without a query, and wakes it on the next one.
 

@@ -15,6 +15,10 @@ const parseInstant = (text: string): Temporal.Instant | undefined => {
   }
 };
 
+export type Clock = () => Temporal.Instant;
+
+export const SYSTEM_CLOCK: Clock = () => Temporal.Now.instant();
+
 export const isoTime = (time: string): string =>
   Temporal.Instant.from(time).toString();
 
