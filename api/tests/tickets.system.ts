@@ -10,7 +10,7 @@ import {
   nodeNameOf,
 } from "./site-hierarchy.ts";
 import { openTestDatabase } from "./test-database.ts";
-import { V1_DOWN } from "./v1-service.ts";
+import { TEST_SETTINGS } from "./settings.ts";
 
 const readShownKey = ({ succeeded, message }: Outcome): IssuedApiKey => {
   assert(succeeded, message);
@@ -23,7 +23,7 @@ export const createSystemUnderTest = async () => {
   const testDatabase = await openTestDatabase();
   const { database } = testDatabase;
   const tickets = await createSiteHierarchy(database);
-  const app = createApp(database, V1_DOWN);
+  const app = createApp(database, TEST_SETTINGS);
 
   const requestKey = (
     scope: NodeName | "Unknown",

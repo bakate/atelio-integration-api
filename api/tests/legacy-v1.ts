@@ -1,3 +1,4 @@
+import { TEST_SETTINGS } from "./settings.ts";
 import { sql } from "drizzle-orm";
 import { createApp } from "../src/app.ts";
 import { connect, type Database } from "../src/database.ts";
@@ -129,8 +130,8 @@ export const startEntryPoint = async (
   const { database, close } = connect(legacyDatabase.url);
   resources.defer(close);
   const app = createApp(database, {
-    url: v1.url,
-    timeoutMilliseconds: V1_TIMEOUT_MILLISECONDS,
+    ...TEST_SETTINGS,
+    v1: { url: v1.url, timeoutMilliseconds: V1_TIMEOUT_MILLISECONDS },
   });
   const server = Deno.serve({ port: 0, onListen: () => {} }, app.fetch);
   resources.defer(() => server.shutdown());

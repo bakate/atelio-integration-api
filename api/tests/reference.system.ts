@@ -2,7 +2,7 @@ import { z } from "zod";
 import { createApp } from "../src/app.ts";
 import { DESCRIPTION_PATH, REFERENCE_PATH } from "../src/reference.ts";
 import { openTestDatabase } from "./test-database.ts";
-import { V1_DOWN } from "./v1-service.ts";
+import { TEST_SETTINGS } from "./settings.ts";
 
 const Operation = z.object({
   security: z.array(z.record(z.string(), z.array(z.string()))),
@@ -59,7 +59,7 @@ const documentedSecurity = ({ paths, components }: Description) => ({
 
 export const createSystemUnderTest = async () => {
   const testDatabase = await openTestDatabase();
-  const app = createApp(testDatabase.database, V1_DOWN);
+  const app = createApp(testDatabase.database, TEST_SETTINGS);
 
   const readDescription = async (): Promise<Description> =>
     Description.parse(await (await app.request(DESCRIPTION_PATH)).json());

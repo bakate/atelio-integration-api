@@ -12,7 +12,7 @@ import { createApp } from "../src/app.ts";
 import { TRACE_ATTRIBUTES } from "../src/tracing.ts";
 import { createSiteHierarchy, nodeIdOf } from "./site-hierarchy.ts";
 import { openTestDatabase } from "./test-database.ts";
-import { V1_DOWN } from "./v1-service.ts";
+import { TEST_SETTINGS } from "./settings.ts";
 
 type Trace = Readonly<{
   name: string;
@@ -56,7 +56,7 @@ export const createSystemUnderTest = async () => {
   const testDatabase = await openTestDatabase();
   const { database } = testDatabase;
   const { reportTicketOn } = await createSiteHierarchy(database);
-  const app = createApp(database, V1_DOWN);
+  const app = createApp(database, TEST_SETTINGS);
 
   // Deno.serve opens this span around each request, once OTEL_DENO is on.
   const call = (target: string, authorization: string) =>

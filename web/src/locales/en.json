@@ -1,0 +1,16 @@
+{
+  "app": {
+    "title": "Atelio shop floor"
+  },
+  "opening": {
+    "connecting": "Opening the shop floor…",
+    "wakingUp": "The shop floor is waking up.",
+    "whyWakingUp": "This demonstration runs on free plans, which stop it when nobody uses it. Waking it up usually takes about {usual} seconds.",
+    "progressLabel": "Time spent waking the shop floor up",
+    "waited": "{seconds} s waited, of about {usual} s",
+    "longerThanUsual": "Waking up is taking longer than usual. Still waiting for the shop floor.",
+    "ready": "The shop floor is ready.",
+    "failed": "The shop floor did not answer. Check your connection, then try again.",
+    "retry": "Try again"
+  }
+}
