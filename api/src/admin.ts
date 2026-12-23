@@ -1,7 +1,7 @@
 import { runAdminCommand } from "./admin-command.ts";
-import { connect, databaseUrl } from "./database.ts";
+import { connectNamingTarget } from "./database.ts";
 
-const { database, close } = connect(databaseUrl());
+const { database, close } = connectNamingTarget();
 try {
   const { succeeded, message } = await runAdminCommand(database, Deno.args);
   if (succeeded) console.log(message);

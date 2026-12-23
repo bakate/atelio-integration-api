@@ -1,4 +1,4 @@
-import { connect, databaseUrl } from "@atelio/api/database";
+import { connectNamingTarget } from "@atelio/api/database";
 import { generateHistory } from "./generate-history.ts";
 import { loadHistory } from "./load-history.ts";
 
@@ -11,7 +11,7 @@ if (!Number.isInteger(seed)) {
 }
 
 const history = generateHistory(seed);
-const { database, close } = connect(databaseUrl());
+const { database, close } = connectNamingTarget();
 try {
   await loadHistory(database, history);
 } finally {

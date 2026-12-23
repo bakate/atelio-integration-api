@@ -1,4 +1,4 @@
-import { connect, databaseUrl } from "@atelio/api/database";
+import { connectNamingTarget } from "@atelio/api/database";
 import { z } from "zod";
 import { runDemoSync } from "./demo-sync.ts";
 import { formatReport, keepsThePromise } from "./format-report.ts";
@@ -19,7 +19,7 @@ if (!parsedArguments.success || !organisationToken) {
 }
 const [entryPoint, seed] = parsedArguments.data;
 
-const { database, close } = connect(databaseUrl());
+const { database, close } = connectNamingTarget();
 try {
   const report = await runDemoSync(database, {
     entryPoint,
