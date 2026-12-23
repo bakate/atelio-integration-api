@@ -1,11 +1,9 @@
-import { and, asc, lt } from "drizzle-orm";
 import { z } from "zod";
 import { decodeCursor, type DecodedCursor, encodeCursor } from "./cursor.ts";
 import type { Database } from "./database.ts";
-import { isAfter, type Position, startAfter } from "./position.ts";
-import { ticket } from "./schema.ts";
-import { isInScope, type Scope } from "./scope.ts";
-import { readSettledTime } from "./settled-time.ts";
+import { type Position, startAfter } from "./position.ts";
+import type { Scope } from "./scope.ts";
+import { readSettledChanges } from "./settled-time.ts";
 import { presentChange, type Ticket, type Tombstone } from "./tickets.ts";
 import { InstantText } from "./time.ts";
 
@@ -85,10 +83,7 @@ const readRequest = async (
   return requestFrom(BEGINNING);
 };
 
-/**
- * Never call it in a REPEATABLE READ or SERIALIZABLE transaction: its two reads would share one
- * snapshot, and a change committed between them would be lost (ADR 0005).
- */
+/** Never call it in a REPEATABLE READ or SERIALIZABLE transaction (ADR 0005). */
 export const syncTickets = async (
   database: Database,
   { scope, query }: Readonly<{ scope: Scope; query: SyncQuery }>,
@@ -99,13 +94,11 @@ export const syncTickets = async (
   if ("error" in request) return request;
   const { after, limit, syncStartedAt } = request;
 
-  const settled = await readSettledTime(database);
-  const rows = await database.select().from(ticket)
-    .where(
-      and(isInScope(scope), isAfter(after), lt(ticket.updatedAt, settled)),
-    )
-    .orderBy(asc(ticket.updatedAt), asc(ticket.id))
-    .limit(limit + 1);
+  const rows = await readSettledChanges(database, {
+    scope,
+    after,
+    limit: limit + 1,
+  });
 
   const changes = rows.slice(0, limit);
   const hasMore = rows.length > limit;

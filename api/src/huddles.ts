@@ -6,7 +6,6 @@ import {
   eq,
   getTableColumns,
   inArray,
-  lt,
   sql,
 } from "drizzle-orm";
 import { decodeCursor, type DecodedCursor, encodeCursor } from "./cursor.ts";
@@ -14,8 +13,8 @@ import type { Database } from "./database.ts";
 import type { Member } from "./members.ts";
 import { CATEGORIES, huddle, member, ticket } from "./schema.ts";
 import { isInScope, type Permission, type Scope } from "./scope.ts";
-import { isAfter, type Position, startAfter } from "./position.ts";
-import { readSettledTime } from "./settled-time.ts";
+import { isAfter, isAtOrAfter, type Position, startAfter } from "./position.ts";
+import { isSettled, readSettledPosition } from "./settled-time.ts";
 import { presentTicket, type Ticket } from "./tickets.ts";
 import { isoTime } from "./time.ts";
 
@@ -83,26 +82,8 @@ const readLastHuddle = async (
   };
 };
 
-// Stops before the oldest transaction still open, as a sync does, so that a change it commits late
-// lands after the cursor and comes at the next huddle (ADR 0005). Read it before the groups.
-const readReachedPosition = async (
-  database: Database,
-  { scope, since }: Readonly<{ scope: Scope; since: Position }>,
-): Promise<Position> => {
-  const settled = await readSettledTime(database);
-  const [latest] = await database
-    .select({ updatedAt: ticket.updatedAt, id: ticket.id })
-    .from(ticket)
-    .where(
-      and(isInScope(scope), isAfter(since), lt(ticket.updatedAt, settled)),
-    )
-    .orderBy(desc(ticket.updatedAt), desc(ticket.id))
-    .limit(1);
-  return latest ?? since;
-};
-
-const isReportedAfter = ({ updatedAt, id }: Position) =>
-  sql`(${ticket.reportedAt}, ${ticket.id}) > (${updatedAt}::timestamptz, ${id}::bigint)`;
+const isReportedAfter = (position: Position) =>
+  isAfter(position, { time: ticket.reportedAt, id: ticket.id });
 
 // One group per ticket: a ticket reported since the last huddle is new, even when already stalled.
 const groupOf = (
@@ -143,7 +124,9 @@ export const readCurrentHuddle = async (
   const lastHuddle = await readLastHuddle(database, scope);
   const since = lastHuddle?.position ??
     startAfter(now.subtract(FIRST_HUDDLE_COVERS).toString());
-  const reached = await readReachedPosition(database, { scope, since });
+  // Read before the groups: a change committed late lands after this cursor, and comes at the next
+  // huddle (ADR 0005).
+  const reached = await readSettledPosition(database, { scope, after: since });
   const classified = database
     .select({
       ...getTableColumns(ticket),
@@ -183,19 +166,11 @@ export type HuddleEnding =
   | Readonly<{ outcome: "ended" | "nothing new"; huddle: EndedHuddle }>
   | Readonly<{ outcome: Exclude<DecodedCursor["outcome"], "read"> | "ahead" }>;
 
-// The settled time never goes back, so every cursor a huddle returned lies before it. One past it was
-// built by hand, and would hide every later ticket from the zone's huddles, its cursors only moving on.
-const isAhead = async (
-  database: Database,
-  { updatedAt }: Position,
-): Promise<boolean> =>
-  Temporal.Instant.compare(
-    Temporal.Instant.from(updatedAt),
-    Temporal.Instant.from(await readSettledTime(database)),
-  ) >= 0;
-
-const hasReached = ({ updatedAt, id }: Position) =>
-  sql`(${huddle.cursorUpdatedAt}, ${huddle.cursorTicketId}) >= (${updatedAt}::timestamptz, ${id}::bigint)`;
+const hasReached = (position: Position) =>
+  isAtOrAfter(position, {
+    time: huddle.cursorUpdatedAt,
+    id: huddle.cursorTicketId,
+  });
 
 /**
  * Records the huddle only when its cursor goes past the zone's last one, so that ending it again, or
@@ -210,7 +185,8 @@ export const endHuddle = async (
   const decoded = await decodeCursor(scope, cursor);
   if (decoded.outcome !== "read") return decoded;
   const { position } = decoded;
-  if (await isAhead(database, position)) return { outcome: "ahead" };
+  // The zone's cursors only move on: one built past the settled time would hide every later ticket.
+  if (!await isSettled(database, position)) return { outcome: "ahead" };
 
   const [alreadyReached] = await database.select({ id: huddle.id })
     .from(huddle)
