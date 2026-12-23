@@ -26,6 +26,7 @@ import {
 import { TICKET_EXAMPLE, TOMBSTONE_EXAMPLE } from "./ticket-operations.ts";
 import { versionTag } from "./ticket-version.ts";
 import { TicketId } from "./tickets.ts";
+import { traceDatabase, traceTakenOn } from "./tracing.ts";
 
 const factory = createFactory();
 
@@ -180,16 +181,18 @@ const commandOperation = (route: CommandRoute): Operation => ({
         if (!id.success) {
           return answerProblem(context, v2Problems.unknownTicket);
         }
-        return answerOutcome(
-          context,
-          await carryOutCommand(database, {
+        const outcome = await traceDatabase(read.command, () =>
+          carryOutCommand(database, {
             scope,
             member: authenticated.member,
             id: id.data,
             ifMatch,
             command: read.command,
-          }),
-        );
+          }));
+        if (outcome.outcome === "applied" && read.command === "take on") {
+          traceTakenOn(outcome.ticket);
+        }
+        return answerOutcome(context, outcome);
       },
     ),
 });

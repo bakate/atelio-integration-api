@@ -6,6 +6,7 @@ import {
   assertGreaterOrEqual,
   assertLess,
 } from "@std/assert";
+import { DATABASE_SYSTEM } from "../src/tracing.ts";
 import { createSystemUnderTest } from "./tracing.system.ts";
 
 const PAUSE_MILLISECONDS = 150;
@@ -83,4 +84,31 @@ Deno.test("Given a sync that ended a while ago, when the next one starts from it
 
   assertExists(trace.syncDurationMilliseconds);
   assertLess(Number(trace.syncDurationMilliseconds), PAUSE_MILLISECONDS);
+});
+
+Deno.test("Given an operator, when they report a deviation, then the trace of the report holds PostgreSQL's span, inside the request's", async () => {
+  await using system = await createSystemUnderTest();
+  const operator = await system.operator();
+
+  const innerSpans = await system.reportADeviation(operator);
+
+  assertEquals(
+    innerSpans.map(({ databaseSystem }) => databaseSystem),
+    [DATABASE_SYSTEM],
+  );
+});
+
+Deno.test("Given a ticket reported a while ago, when the team lead takes it on, then the trace tells the time from reported to taken on, and holds PostgreSQL's span", async () => {
+  await using system = await createSystemUnderTest();
+  await system.givenTicketReportedOnTheLine();
+  const teamLead = await system.teamLead();
+
+  const { trace, innerSpans, reportedToTakenOn } = await system
+    .takeOnTheTicketOfTheLine(teamLead);
+
+  assertEquals(trace.reportedToTakenOnMilliseconds, reportedToTakenOn);
+  assertEquals(
+    innerSpans.map(({ databaseSystem }) => databaseSystem),
+    [DATABASE_SYSTEM],
+  );
 });

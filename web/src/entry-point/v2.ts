@@ -1,6 +1,7 @@
 import { computed, shallowRef } from "vue";
 import { z } from "zod";
 import { LOCAL_ENTRY_POINT_URL } from "../local.ts";
+import { fetchTraced } from "./call-trace.ts";
 
 const EntryPointUrl = z
   .url({
@@ -70,20 +71,21 @@ const send = async <Body>(
   if (idempotencyKey !== undefined) {
     headers.set("Idempotency-Key", idempotencyKey);
   }
+  const response = await fetchTraced(new URL(path, ENTRY_POINT_URL), {
+    method: post === undefined ? "GET" : "POST",
+    headers,
+    body: post === undefined ? null : JSON.stringify(post),
+    signal: signal ?? null,
+  });
+  if (response === undefined) return { outcome: "failed" };
+  if (!response.ok) {
+    return {
+      outcome: "refused",
+      status: response.status,
+      body: await readRefusal(response),
+    };
+  }
   try {
-    const response = await fetch(new URL(path, ENTRY_POINT_URL), {
-      method: post === undefined ? "GET" : "POST",
-      headers,
-      body: post === undefined ? null : JSON.stringify(post),
-      signal: signal ?? null,
-    });
-    if (!response.ok) {
-      return {
-        outcome: "refused",
-        status: response.status,
-        body: await readRefusal(response),
-      };
-    }
     const body = schema.safeParse(await response.json());
     return body.success
       ? { outcome: "answered", body: body.data }

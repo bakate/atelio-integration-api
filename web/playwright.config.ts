@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { OBSERVED_BUILD } from "./e2e/observability.ts";
 import { TEST_DATABASE_URL } from "./e2e/test-database.ts";
 import { LOCAL_APP_PORT, LOCAL_ENTRY_POINT_URL } from "./src/local.ts";
 
@@ -25,7 +26,7 @@ export default defineConfig({
   projects: [
     {
       name: "phone",
-      testIgnore: ["huddle.e2e.ts", "report.e2e.ts"],
+      testIgnore: ["huddle.e2e.ts", "report.e2e.ts", "observability.e2e.ts"],
       use: PHONE,
     },
     {
@@ -39,7 +40,7 @@ export default defineConfig({
     },
     {
       name: "reporting on a phone",
-      testMatch: "report.e2e.ts",
+      testMatch: ["report.e2e.ts", "observability.e2e.ts"],
       dependencies: ["tablet"],
       use: PHONE,
     },
@@ -57,7 +58,7 @@ export default defineConfig({
       name: "app",
       command: `pnpm build && pnpm preview --port ${LOCAL_APP_PORT} --strictPort`,
       url: APP_URL,
-      env: { VITE_ENTRY_POINT_URL: LOCAL_ENTRY_POINT_URL },
+      env: { VITE_ENTRY_POINT_URL: LOCAL_ENTRY_POINT_URL, ...OBSERVED_BUILD },
       reuseExistingServer,
     },
   ],

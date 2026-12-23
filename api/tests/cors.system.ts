@@ -51,6 +51,12 @@ export const createSystemUnderTest = async () => {
         headers: "authorization,content-type,if-match",
         path: "/v2/tickets/1/take-on",
       }),
+    askBeforeReportingWithATraceFrom: (origin: string) =>
+      askBefore({
+        origin,
+        method: "POST",
+        headers: "authorization,content-type,idempotency-key,traceparent",
+      }),
     [Symbol.asyncDispose]: () => testDatabase[Symbol.asyncDispose](),
   };
 };

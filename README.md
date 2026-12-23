@@ -248,6 +248,8 @@ curl -i -H 'Authorization: Token <token>' 'https://atelio-entry-point.onrender.c
 | Preview command | `npx wrangler preview`, with *Enable Preview builds* on |
 | Path, under *Advanced settings* | `web` |
 | Build variable | `VITE_ENTRY_POINT_URL=https://atelio-entry-point.onrender.com`, read by Vite at build time |
+| Build variable, optional | `VITE_SENTRY_DSN`, the DSN of a Sentry project on its free plan: the app reports its errors there, with the commit as their release, and `production` or `preview` as their environment, from the branch. Without it, Sentry is not loaded |
+| Build variable, optional | `VITE_HONEYCOMB_API_KEY`, an ingest key of the entry point's Honeycomb environment: the app traces its calls to v2 there. Without it, nothing is traced. In the EU region, also `VITE_HONEYCOMB_ENDPOINT=https://api.eu1.honeycomb.io` |
 
 Cloudflare reads the Node version from `web/.node-version` and pnpm from `web/package.json`. In the Worker's *Settings → Build*, set the build watch paths to `web/*`. Every other branch then gets a preview at `<preview>-atelio-web.<account>.workers.dev`. Set `APP_ORIGIN` on the entry point to the Worker's production origin, `https://atelio-web.<account>.workers.dev`.
 
@@ -274,14 +276,17 @@ The free plans, checked on 2026-12-22: Render, 750 instance hours a month for th
 
 ## Tracing
 
-With `HONEYCOMB_API_KEY` set, the entry point sends a trace of each request to Honeycomb, in the `atelio-entry-point` dataset (ADR 0011). Each holds its API version (`atelio.api_version`), its route (`http.route`), its status (`http.response.status_code`) and, on v2, the integration client of its API key (`atelio.integration_client`), never the key. A call proxied to v1 is a span of the same trace. For an account in Honeycomb's EU region, also set `OTEL_EXPORTER_OTLP_ENDPOINT=https://api.eu1.honeycomb.io`.
+With `HONEYCOMB_API_KEY` set, the entry point sends a trace of each request to Honeycomb, in the `atelio-entry-point` dataset (ADR 0011). Each holds its API version (`atelio.api_version`), its route (`http.route`), its status (`http.response.status_code`) and, on v2, the integration client of its API key (`atelio.integration_client`), never the key. A call proxied to v1 is a span of the same trace, and so is the PostgreSQL work of each ticket write (`db.system.name = postgresql`). For an account in Honeycomb's EU region, also set `OTEL_EXPORTER_OTLP_ENDPOINT=https://api.eu1.honeycomb.io`.
 
-The two metrics, as Honeycomb queries:
+With `VITE_HONEYCOMB_API_KEY` set in the same environment, the app opens a span for each call to v2, in the `atelio-web` dataset, and sends it as `traceparent`: v2 continues that trace, so a report is one trace from the operator's tap to PostgreSQL (ADR 0022). The app's span holds the method, the URL and the status, never what a member typed.
+
+The metrics, as Honeycomb queries:
 
 | Metric | Query |
 | :----- | :---- |
 | Share of traffic on v2 | Calculated field `v2_share`: `IF(EQUALS($atelio.api_version, "v2"), 1, 0)`. Visualize `AVG(v2_share)`, where `atelio.api_version` exists |
 | p95 of an incremental sync | Visualize `P95(atelio.sync.duration_ms)`, where `http.route = /v2/tickets`. Only the last page of a sync records it, timed from the first page |
+| Time from reported to taken on | Visualize `P50(atelio.ticket.reported_to_taken_on_ms)` and `P95(atelio.ticket.reported_to_taken_on_ms)`, where `http.route = /v2/tickets/:id/take-on`. Only a take-on carried out records it, from the ticket's report to its take-on |
 
 The two figures of the metrics table, at the top, come from the production `demo-sync` of 23 December 2026. Those queries on that run, with the calls counted by API version:
 
@@ -289,4 +294,4 @@ The two figures of the metrics table, at the top, come from the production `demo
 ![p95 of an incremental sync: 26,895 ms](docs/honeycomb/p95-of-an-incremental-sync.png)
 ![Calls by API version: 52 on v1, 28 on v2](docs/honeycomb/calls-by-api-version.png)
 
-To trace a local run, start the entry point with `HONEYCOMB_API_KEY=<key> api/serve.sh` instead of `deno task dev`.
+To trace a local run, start the entry point with `HONEYCOMB_API_KEY=<key> api/serve.sh` instead of `deno task dev`, and the app with `VITE_HONEYCOMB_API_KEY=<key> pnpm dev`.

@@ -71,6 +71,19 @@ Deno.test("Given the app, when it asks v2 before acting on a ticket, then v2 acc
   });
 });
 
+for (const origin of [APP_ORIGIN, PREVIEW_ORIGINS[0]]) {
+  Deno.test(`Given the app at ${origin}, when it asks v2 before reporting a deviation traced from the tap, then v2 accepts its traceparent`, async () => {
+    await using system = await createSystemUnderTest();
+
+    const answer = await system.askBeforeReportingWithATraceFrom(origin);
+
+    assertEquals(answer, {
+      allowedOrigin: origin,
+      allowedHeaders: "authorization,content-type,idempotency-key,traceparent",
+    });
+  });
+}
+
 Deno.test("Given another origin, when a page there asks v2 before sending a credential, then v2 does not allow it", async () => {
   await using system = await createSystemUnderTest();
 
