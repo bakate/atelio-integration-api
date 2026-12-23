@@ -14,12 +14,23 @@ export default defineConfig({
     ? "list"
     : [["list"], ["html", { open: "never" }]],
   use: { baseURL: APP_URL, trace: "retain-on-failure" },
+  // The huddle is run at the board, on a tablet; everything else on a phone.
   projects: [
     {
       name: "phone",
+      testIgnore: "huddle.e2e.ts",
       use: {
         ...devices["Desktop Chrome"],
         viewport: { width: 360, height: 780 },
+        hasTouch: true,
+      },
+    },
+    {
+      name: "tablet",
+      testMatch: "huddle.e2e.ts",
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 768, height: 1024 },
         hasTouch: true,
       },
     },

@@ -4,7 +4,9 @@
     ".": "./src/app.ts",
     "./api-keys": "./src/api-keys.ts",
     "./database": "./src/database.ts",
+    "./huddles": "./src/huddles.ts",
     "./schema": "./src/schema.ts",
+    "./scope": "./src/scope.ts",
     "./testing": "./tests/test-database.ts",
     "./testing/v1": "./tests/legacy-v1.ts"
   },

@@ -1,12 +1,8 @@
-import { and, asc, lt, sql } from "drizzle-orm";
+import { and, asc, lt } from "drizzle-orm";
 import { z } from "zod";
-import {
-  decodeCursor,
-  type DecodedCursor,
-  encodeCursor,
-  type Position,
-} from "./cursor.ts";
+import { decodeCursor, type DecodedCursor, encodeCursor } from "./cursor.ts";
 import type { Database } from "./database.ts";
+import { isAfter, type Position, startAfter } from "./position.ts";
 import { ticket } from "./schema.ts";
 import { isInScope, type Scope } from "./scope.ts";
 import { readSettledTime } from "./settled-time.ts";
@@ -58,12 +54,6 @@ export const SYNC_REQUEST_ERRORS = {
     "`updated_after` must be an ISO 8601 time with its offset, such as `2026-09-01T08:00:00Z`. In a URL, write the `+` of an offset as `%2B`.",
 } as const;
 
-// Strictly after the time, whatever the id of the tickets changed at it.
-const startAfter = (updatedAt: string): Position => ({
-  updatedAt,
-  id: Number.MAX_SAFE_INTEGER,
-});
-
 const readRequest = async (
   scope: Scope,
   { updated_after, cursor, limit }: SyncQuery,
@@ -94,9 +84,6 @@ const readRequest = async (
   }
   return requestFrom(BEGINNING);
 };
-
-const isAfter = ({ updatedAt, id }: Position) =>
-  sql`(${ticket.updatedAt}, ${ticket.id}) > (${updatedAt}::timestamptz, ${id}::bigint)`;
 
 /**
  * Never call it in a REPEATABLE READ or SERIALIZABLE transaction: its two reads would share one

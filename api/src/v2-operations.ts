@@ -1,3 +1,4 @@
+import { HUDDLE_OPERATIONS } from "./huddle-operations.ts";
 import { MEMBER_OPERATIONS } from "./member-operations.ts";
 import type { Operation } from "./operation.ts";
 import { TICKET_OPERATIONS } from "./ticket-operations.ts";
@@ -6,4 +7,5 @@ import { TICKET_OPERATIONS } from "./ticket-operations.ts";
 export const V2_OPERATIONS: ReadonlyArray<Operation> = [
   ...MEMBER_OPERATIONS,
   ...TICKET_OPERATIONS,
+  ...HUDDLE_OPERATIONS,
 ];

@@ -1,11 +1,13 @@
 import { encodeHex } from "@std/encoding";
 import {
   generateHistory,
+  generateMilestone1History,
   type History,
   type Level,
   type Node,
   type Role,
 } from "../src/generate-history.ts";
+import { placeHistoryOn } from "../src/place-history.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -91,6 +93,58 @@ const describeMembers = ({ nodes, members }: History) => {
   };
 };
 
+const describeOwnership = (
+  { nodes, tickets, members }: History,
+) => {
+  const nodesById = new Map(nodes.map((node) => [node.id, node]));
+  const membersById = new Map(members.map((member) => [member.id, member]));
+  const isInBranchOf = (nodeId: number, memberNodeId: number): boolean => {
+    const memberPath = nodesById.get(memberNodeId)?.path ?? "none";
+    const ticketPath = nodesById.get(nodeId)?.path ?? "";
+    return ticketPath.startsWith(memberPath) ||
+      memberPath.startsWith(ticketPath);
+  };
+  return {
+    statesWithoutOwner: distinct(
+      tickets.filter(({ ownerId }) => ownerId === null).map(({ state }) =>
+        state
+      ),
+    ),
+    ownersNotTeamLeadsOfTheirBranch: tickets.filter(
+      ({ nodeId, ownerId }) => {
+        if (ownerId === null) return false;
+        const owner = membersById.get(ownerId);
+        return owner?.role !== "team_lead" ||
+          !isInBranchOf(nodeId, owner.nodeId);
+      },
+    ),
+  };
+};
+
+const describeHuddles = ({ nodes, members, huddles }: History) => {
+  const zoneIds = nodes.filter(({ level }) => level === "zone").map(({ id }) =>
+    id
+  );
+  const teamLeadByZone = new Map(
+    members.filter(({ role }) => role === "team_lead").map((
+      { id, nodeId },
+    ) => [nodeId, id]),
+  );
+  const zonesWithHuddle = new Set(huddles.map(({ nodeId }) => nodeId));
+  return {
+    zonesWithoutHuddle: zoneIds.filter((id) => !zonesWithHuddle.has(id))
+      .length,
+    huddlesPerZone: huddles.length / zoneIds.length,
+    endedAt: distinct(huddles.map(({ endedAt }) => endedAt)),
+    notRunByTheirTeamLead: huddles.filter(({ nodeId, ranById }) =>
+      teamLeadByZone.get(nodeId) !== ranById
+    ),
+    reachedAfterTheirEnd: huddles.filter(({ endedAt, cursorUpdatedAt }) =>
+      Temporal.Instant.compare(cursorUpdatedAt, endedAt) > 0
+    ),
+  };
+};
+
 const fingerprint = async (value: unknown): Promise<string> =>
   encodeHex(
     await crypto.subtle.digest(
@@ -105,8 +159,18 @@ export const createSystemUnderTest = () => ({
     describeSiteHierarchy(generateHistory(seed).nodes),
   generateTickets: (seed: number) => describeTickets(generateHistory(seed)),
   generateMembers: (seed: number) => describeMembers(generateHistory(seed)),
+  generateOwnership: (seed: number) => describeOwnership(generateHistory(seed)),
+  generateHuddles: (seed: number) => describeHuddles(generateHistory(seed)),
+  huddlesOfHistoryPlacedOn: (seed: number, today: string) =>
+    describeHuddles(
+      placeHistoryOn(generateHistory(seed), Temporal.PlainDate.from(today)),
+    ),
   fingerprintSiteHierarchyAndTickets: (seed: number): Promise<string> => {
-    const { nodes, tickets } = generateHistory(seed);
-    return fingerprint({ nodes, tickets });
+    const { nodes, tickets } = generateMilestone1History(seed);
+    // Milestone 1 had no owners: they are drawn after its tickets.
+    return fingerprint({
+      nodes,
+      tickets: tickets.map(({ ownerId: _, ...milestone1 }) => milestone1),
+    });
   },
 });

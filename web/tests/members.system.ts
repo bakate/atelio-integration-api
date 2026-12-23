@@ -6,12 +6,14 @@ const TEAM_LEAD = {
   id: 1,
   name: "Robin Martin",
   role: "team_lead",
+  permissions: ["tickets:read", "huddles:run"],
   branch: { name: "Preparation" },
 } as const;
 const OPERATOR = {
   id: 2,
   name: "Lou Mercier",
   role: "operator",
+  permissions: ["tickets:read"],
   branch: { name: "Line 1" },
 } as const;
 const MEMBERS = [TEAM_LEAD, OPERATOR] as const;

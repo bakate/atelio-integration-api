@@ -1,8 +1,12 @@
 import { issueApiKey } from "@atelio/api/api-keys";
 import type { Database } from "@atelio/api/database";
 import { node, ticket } from "@atelio/api/schema";
-import { generateHistory, type History, type Node } from "@atelio/generator";
-import { loadHistory } from "@atelio/generator/load-history";
+import {
+  generateMilestone1History,
+  type History,
+  type Node,
+} from "@atelio/generator";
+import { loadDemonstration, loadHistory } from "@atelio/generator/load-history";
 import { eq, sql } from "drizzle-orm";
 import { type SyncResult, syncThroughV1, syncThroughV2 } from "./syncs.ts";
 import { type Tally, tallyAgainstTruth, type Truth } from "./tally.ts";
@@ -84,14 +88,14 @@ const syncUnderWriter = async (
  * with the same concurrent writer, and compares what each collected with the database.
  *
  * It replaces every node, ticket and API key of the database, which must be the entry point's, and
- * leaves it holding the seeded history, without the writer's changes and without API keys, even
- * when a sync fails.
+ * leaves it holding the seeded history placed on today, as `deno task load` does, without the
+ * writer's changes and without API keys, even when a sync fails.
  */
 export const runDemoSync = async (
   database: Database,
   { entryPoint, organisationToken, seed }: DemoSettings,
 ): Promise<DemoReport> => {
-  const history = generateHistory(seed);
+  const history = generateMilestone1History(seed);
   const division = findDivision(history);
   const divisionNodeIds = new Set(
     history.nodes
@@ -144,6 +148,9 @@ export const runDemoSync = async (
       v2,
     };
   } finally {
-    await loadHistory(database, history);
+    await loadDemonstration(database, {
+      seed,
+      today: Temporal.Now.plainDateISO("UTC"),
+    });
   }
 };

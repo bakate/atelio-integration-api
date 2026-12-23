@@ -1,13 +1,8 @@
 import { decodeBase64Url, encodeBase64Url, encodeHex } from "@std/encoding";
 import { z } from "zod";
+import type { Position } from "./position.ts";
 import type { Scope } from "./scope.ts";
 import { InstantText, isoTime } from "./time.ts";
-
-/**
- * How far a sync has read: every change up to this update time and, at that very time, up to this
- * ticket id. The time can be written as PostgreSQL does or in ISO 8601: the cursor holds the latter.
- */
-export type Position = Readonly<{ updatedAt: string; id: number }>;
 
 // Enough to notice an edited or truncated cursor. It is not a signature: see ADR 0005.
 const CHECKSUM_LENGTH = 16;

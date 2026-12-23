@@ -1,6 +1,5 @@
 import { connectNamingTarget } from "@atelio/api/database";
-import { generateHistory } from "./generate-history.ts";
-import { loadHistory } from "./load-history.ts";
+import { loadDemonstration } from "./load-history.ts";
 
 const DEFAULT_SEED = "42";
 
@@ -10,13 +9,10 @@ if (!Number.isInteger(seed)) {
   Deno.exit(1);
 }
 
-const history = generateHistory(seed);
+const today = Temporal.Now.plainDateISO("UTC");
 const { database, close } = connectNamingTarget();
-try {
-  await loadHistory(database, history);
-} finally {
-  await close();
-}
+const history = await loadDemonstration(database, { seed, today })
+  .finally(close);
 console.log(
-  `Seed ${seed}: loaded ${history.nodes.length} nodes, ${history.tickets.length} tickets and ${history.members.length} members.`,
+  `Seed ${seed}: loaded ${history.nodes.length} nodes, ${history.tickets.length} tickets, ${history.members.length} members and ${history.huddles.length} huddles, placed on ${today}.`,
 );

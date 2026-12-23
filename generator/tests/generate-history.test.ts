@@ -91,6 +91,29 @@ Deno.test("Given a seed, when the history is generated, then team leads are atta
   assertEquals(members.withoutName, []);
 });
 
+Deno.test("Given a seed, when the history is generated, then every ticket taken on, resolved or closed has an owner, a team lead of its branch, and no reported one has", () => {
+  const ownership = system.generateOwnership(42);
+
+  assertEquals(ownership.statesWithoutOwner, ["reported"]);
+  assertEquals(ownership.ownersNotTeamLeadsOfTheirBranch, []);
+});
+
+Deno.test("Given a seed, when the history is generated, then every zone held one huddle, run by its team lead the day before the history's today at 08:30", () => {
+  const huddles = system.generateHuddles(42);
+
+  assertEquals(huddles.zonesWithoutHuddle, 0);
+  assertEquals(huddles.huddlesPerZone, 1);
+  assertEquals(huddles.endedAt, ["2026-12-19T08:30:00.000Z"]);
+  assertEquals(huddles.notRunByTheirTeamLead, []);
+  assertEquals(huddles.reachedAfterTheirEnd, []);
+});
+
+Deno.test("Given a seed, when its history is placed on a day, then its huddles ended the day before at 08:30", () => {
+  const huddles = system.huddlesOfHistoryPlacedOn(42, "2027-03-01");
+
+  assertEquals(huddles.endedAt, ["2027-02-28T08:30:00.000Z"]);
+});
+
 // The history of milestone 1, on which demo-sync counts 23, 7 and 10 lost, duplicated and ghost
 // tickets on v1: any draw added before the last ticket's would change it.
 const MILESTONE_1_FINGERPRINT =
