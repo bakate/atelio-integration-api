@@ -1,21 +1,19 @@
 import { Scalar } from "@scalar/hono-api-reference";
-import { type Problem, PROBLEM_CONTENT_TYPE, v2Problems } from "./problem.ts";
-import { ROLE_PERMISSIONS } from "./members.ts";
-import type { Permission } from "./scope.ts";
 import { DEMO_SESSION_DURATION } from "./demo-sessions.ts";
+import { describePaths, type Operation } from "./operation.ts";
+import { MEMBER_OPERATIONS } from "./member-operations.ts";
+import { PROBLEM_CONTENT_TYPE } from "./problem.ts";
 import { node, PERMISSIONS, ROLES, ticket } from "./schema.ts";
-import type { Ticket, Tombstone } from "./tickets.ts";
-import {
-  DEFAULT_LIMIT,
-  MAXIMUM_LIMIT,
-  SYNC_REQUEST_ERRORS,
-} from "./ticket-sync.ts";
+import { TICKET_OPERATIONS, TICKETS_READ } from "./ticket-operations.ts";
 import { V1_DEPRECATION } from "./v1-proxy.ts";
 
 export const DESCRIPTION_PATH = "/v2/openapi.json";
 export const REFERENCE_PATH = "/v2/reference";
 
-const TICKETS_READ: Permission = "tickets:read";
+export const V2_OPERATIONS: ReadonlyArray<Operation> = [
+  ...MEMBER_OPERATIONS,
+  ...TICKET_OPERATIONS,
+];
 
 const INTRODUCTION = `
 The integration API of Atelio, a fictional Lean shop-floor platform: every organisation, site and
@@ -65,65 +63,6 @@ The major version is in the URL. An additive change, such as a new field, ships 
 fields you do not know. v1 is deprecated: see the [migration guide](${V1_DEPRECATION.migrationGuide}).
 `;
 
-const problemExample = (problem: Problem) => ({
-  description: problem.title,
-  content: {
-    [PROBLEM_CONTENT_TYPE]: {
-      schema: { $ref: "#/components/schemas/Problem" },
-      example: problem,
-    },
-  },
-});
-
-const jsonContent = (schema: string, example: unknown) => ({
-  "application/json": {
-    schema: { $ref: `#/components/schemas/${schema}` },
-    example,
-  },
-});
-
-const TICKET_EXAMPLE: Ticket = {
-  id: 1042,
-  node_id: 57,
-  category: "safety",
-  title: "Guard rail missing",
-  state: "taken_on",
-  reported_at: "2026-11-03T07:42:00Z",
-  updated_at: "2026-11-04T13:05:12.418Z",
-};
-
-const TOMBSTONE_EXAMPLE: Tombstone = {
-  id: 977,
-  deleted_at: "2026-11-05T09:12:44.031Z",
-};
-
-const AUTHORIZATION_PROBLEMS = {
-  "401": {
-    ...problemExample(v2Problems.invalidApiKey),
-    headers: {
-      "WWW-Authenticate": {
-        description:
-          "`Bearer`, the scheme of the API key, or `Member`, that of a demo session.",
-        schema: { type: "string" },
-      },
-    },
-  },
-  "403": problemExample(v2Problems.missingPermission(TICKETS_READ, "API key")),
-};
-
-const REQUIRES_TICKETS_READ = [
-  { apiKey: [TICKETS_READ] },
-  { demoSession: [TICKETS_READ] },
-];
-
-const MEMBER_EXAMPLE = {
-  id: 12,
-  name: "Camille Martin",
-  role: "team_lead",
-  permissions: ROLE_PERMISSIONS.team_lead,
-  branch: { node_id: 57, level: "zone", name: "Packaging" },
-} as const;
-
 export const V2_DESCRIPTION = {
   openapi: "3.1.1",
   info: {
@@ -132,171 +71,7 @@ export const V2_DESCRIPTION = {
     description: INTRODUCTION,
   },
   servers: [{ url: "/" }],
-  paths: {
-    "/v2/members": {
-      get: {
-        operationId: "listMembersToPick",
-        summary: "List the members of the demonstration",
-        description:
-          "Returns the members of the demonstration zone, the first zone of the site hierarchy: its team lead, then the operators of its lines. Pick one to open a demo session.",
-        security: [],
-        responses: {
-          "200": {
-            description: "The members to pick from",
-            content: jsonContent("MembersToPick", { data: [MEMBER_EXAMPLE] }),
-          },
-        },
-      },
-    },
-    "/v2/demo-sessions": {
-      post: {
-        operationId: "openDemoSession",
-        summary: "Act as a member of the demonstration",
-        description:
-          "Returns a token that identifies the member until it expires. Anyone may open one for any member: it is a demonstration on synthetic data, not a sign-in.",
-        security: [],
-        requestBody: {
-          required: true,
-          content: jsonContent("DemoSessionRequest", { member_id: 12 }),
-        },
-        responses: {
-          "201": {
-            description: "The demo session",
-            content: jsonContent("DemoSession", {
-              token: "WzEyLCIyMDI2LTEyLTIzVDE4OjAwOjAwWiJd.Kq3x0d9V2lYb",
-              expires_at: "2026-12-23T18:00:00Z",
-            }),
-          },
-          "400": problemExample(v2Problems.invalidDemoSessionRequest),
-          "404": problemExample(v2Problems.unknownMember),
-        },
-      },
-    },
-    "/v2/me": {
-      get: {
-        operationId: "readMe",
-        summary: "Read the member of the demo session",
-        description:
-          "Returns the member, their role, the permissions it gives them, and their branch.",
-        security: [{ demoSession: [] }],
-        responses: {
-          "200": {
-            description: "The member",
-            content: jsonContent("Member", MEMBER_EXAMPLE),
-          },
-          "401": problemExample(v2Problems.invalidDemoSession("expired")),
-          "403": problemExample(v2Problems.notAMember),
-        },
-      },
-    },
-    "/v2/tickets": {
-      get: {
-        operationId: "syncTickets",
-        summary: "Sync the tickets of the scope",
-        description:
-          "Returns the next page of changes in the scope: tickets and tombstones, from the oldest change to the latest. Send `updated_after` to start a sync from a time, `cursor` to continue one, or neither to start from the beginning; never both.",
-        security: REQUIRES_TICKETS_READ,
-        parameters: [
-          {
-            name: "updated_after",
-            in: "query",
-            description:
-              "Starts a sync with the changes strictly after this time, in ISO 8601 with its offset. In a URL, write the `+` of an offset as `%2B`.",
-            schema: { type: "string", format: "date-time" },
-            example: "2026-12-01T00:00:00Z",
-          },
-          {
-            name: "cursor",
-            in: "query",
-            description:
-              "Continues a sync, or starts the next one, from the `next_cursor` of a previous page, sent exactly as it was returned. It is opaque, and tied to the scope of the key it was returned to.",
-            schema: { type: "string" },
-          },
-          {
-            name: "limit",
-            in: "query",
-            description: "The number of changes in a page.",
-            schema: {
-              type: "integer",
-              minimum: 1,
-              maximum: MAXIMUM_LIMIT,
-              default: DEFAULT_LIMIT,
-            },
-          },
-        ],
-        responses: {
-          "200": {
-            description: "A page of changes",
-            content: jsonContent("SyncPage", {
-              data: [TICKET_EXAMPLE, TOMBSTONE_EXAMPLE],
-              next_cursor:
-                "WzIsIjIwMjYtMTEtMDVUMDk6MTI6NDQuMDMxWiIsOTc3XQ.5991e72f8a4c9492",
-              has_more: true,
-            }),
-          },
-          "400": {
-            description: v2Problems.invalidSyncRequest("").title,
-            content: {
-              [PROBLEM_CONTENT_TYPE]: {
-                schema: { $ref: "#/components/schemas/Problem" },
-                examples: Object.fromEntries(
-                  Object.entries(SYNC_REQUEST_ERRORS).map((
-                    [reason, detail],
-                  ) => [reason, {
-                    value: v2Problems.invalidSyncRequest(detail),
-                  }]),
-                ),
-              },
-            },
-          },
-          ...AUTHORIZATION_PROBLEMS,
-        },
-      },
-    },
-    "/v2/tickets/{id}": {
-      get: {
-        operationId: "readTicket",
-        summary: "Read one ticket",
-        description:
-          "Returns one ticket of the scope by its `id`, with an `ETag`. Send it back in `If-None-Match` to learn, with a 304 and no body, that the ticket has not changed. A deleted ticket answers 410 with its tombstone.",
-        security: REQUIRES_TICKETS_READ,
-        parameters: [
-          {
-            name: "id",
-            in: "path",
-            required: true,
-            schema: { type: "integer", minimum: 1 },
-            example: TICKET_EXAMPLE.id,
-          },
-          {
-            name: "If-None-Match",
-            in: "header",
-            description: "The `ETag` of the version you hold.",
-            schema: { type: "string" },
-          },
-        ],
-        responses: {
-          "200": {
-            description: "The ticket",
-            headers: { ETag: { $ref: "#/components/headers/ETag" } },
-            content: jsonContent("Ticket", TICKET_EXAMPLE),
-          },
-          "304": {
-            description:
-              "Not modified: the ticket is still the version of `If-None-Match`",
-            headers: { ETag: { $ref: "#/components/headers/ETag" } },
-          },
-          ...AUTHORIZATION_PROBLEMS,
-          "404": problemExample(v2Problems.unknownTicket),
-          "410": {
-            description: "The ticket was deleted: its tombstone",
-            headers: { ETag: { $ref: "#/components/headers/ETag" } },
-            content: jsonContent("Tombstone", TOMBSTONE_EXAMPLE),
-          },
-        },
-      },
-    },
-  },
+  paths: describePaths(V2_OPERATIONS),
   components: {
     securitySchemes: {
       apiKey: { type: "http", scheme: "bearer" },
