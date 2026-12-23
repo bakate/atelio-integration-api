@@ -6,10 +6,7 @@ from rest_framework.exceptions import AuthenticationFailed
 
 
 class OrganisationTokenAuthentication(BaseAuthentication):
-    """Sets `request.auth` to the id of the organisation whose token the request carries.
-
-    There is no user: a v1 client is a system, and its token opens the whole organisation.
-    """
+    """There is no user: a v1 client is a system, and its token opens the whole organisation."""
 
     def authenticate(self, request):
         scheme, _, token = get_authorization_header(request).partition(b" ")

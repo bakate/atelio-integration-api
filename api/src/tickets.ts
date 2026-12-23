@@ -21,7 +21,6 @@ export type Ticket = Readonly<{
 
 export type Tombstone = Readonly<{ id: number; deleted_at: string }>;
 
-/** Represents a stored ticket or, once deleted, its tombstone. */
 export const presentChange = (row: StoredTicket): Ticket | Tombstone =>
   row.deletedAt === null
     ? {

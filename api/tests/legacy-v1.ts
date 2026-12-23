@@ -87,7 +87,6 @@ const waitUntilAnswering = async (url: string): Promise<void> => {
   throw new Error("v1 did not start");
 };
 
-/** Serves the real v1 on a free port, until stopped. */
 const startV1 = async (settings: LegacySettings) => {
   const port = findFreePort();
   const url = `http://127.0.0.1:${port}`;
@@ -114,10 +113,7 @@ export type EntryPoint =
   & Readonly<{ url: string; database: Database }>
   & AsyncDisposable;
 
-/**
- * Serves the entry point with the real v1 behind it, both on a migrated database of their own,
- * dropped once disposed. Rows written to `database` are committed, so v1 sees them.
- */
+// Rows written to `database` are committed, so that v1, in its own process, sees them.
 export const startEntryPoint = async (
   { organisationTokens }: Readonly<{ organisationTokens: string }>,
 ): Promise<EntryPoint> => {

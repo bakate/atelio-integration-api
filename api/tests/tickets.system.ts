@@ -12,7 +12,6 @@ import {
 import { openTestDatabase } from "./test-database.ts";
 import { V1_DOWN } from "./v1-service.ts";
 
-/** Reads the key off what the command shows, as an admin does. */
 const readShownKey = ({ succeeded, message }: Outcome): IssuedApiKey => {
   assert(succeeded, message);
   const [, id, key] = message.match(/^API key (\d+), .*\n(\S+)$/) ?? [];
@@ -46,7 +45,7 @@ export const createSystemUnderTest = async () => {
     issueKey: async (
       { scope }: Readonly<{ scope: NodeName }>,
     ): Promise<IssuedApiKey> => readShownKey(await requestKey(scope)),
-    /** Not through the admin command, which refuses a key that could do nothing. */
+    // Not through the admin command, which refuses a key that could do nothing.
     issueKeyWithoutPermission: async (
       scope: NodeName,
     ): Promise<IssuedApiKey> => {
@@ -74,7 +73,6 @@ export const createSystemUnderTest = async () => {
       const stored = JSON.stringify(await database.select().from(apiKey));
       return keys.filter(({ key }) => stored.includes(key));
     },
-    /** Lists tickets, and tells each by the node it is on. */
     listTickets: async (credential?: Readonly<{ key: string }>) => {
       const response = await app.request("/v2/tickets", {
         headers: credential

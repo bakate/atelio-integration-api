@@ -7,10 +7,7 @@ from tickets.models import Ticket
 
 
 class SystemUnderTest:
-    """An organisation whose tickets a scenario reports, changes and deletes.
-
-    Each method returns a ticket as the database holds it, and leaves the copy it is given as is.
-    """
+    """Each method returns a ticket as the database holds it, and leaves the one it is given."""
 
     def __init__(self):
         self._organisation = insert_node(1, "organisation")

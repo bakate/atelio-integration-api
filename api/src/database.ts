@@ -8,7 +8,6 @@ import postgres from "postgres";
 import { z } from "zod";
 import * as schema from "./schema.ts";
 
-/** The database, or a transaction in it. */
 export type Database = PgDatabase<
   PostgresJsQueryResultHKT,
   typeof schema,
@@ -54,7 +53,6 @@ export const nameDatabaseTarget = (
 const configuredTarget = (): DatabaseTarget =>
   nameDatabaseTarget(Deno.env.get("DATABASE_URL"));
 
-/** The database the environment names, or the local one. */
 export const databaseUrl = (): string => configuredTarget().url;
 
 export const connect = (url: string): Connection => {

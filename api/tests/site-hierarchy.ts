@@ -57,7 +57,6 @@ const nodeIds = new Map<NodeName | "Unknown", number>([
   ["Unknown", UNKNOWN_NODE_ID],
 ]);
 
-/** The id of a named node, or one that no node has. */
 export const nodeIdOf = (name: NodeName | "Unknown"): number =>
   nodeIds.get(name)!;
 
@@ -67,7 +66,6 @@ const nodeNames = new Map<number, NodeName>(
 
 export const nodeNameOf = (id: number): NodeName => nodeNames.get(id)!;
 
-/** Takes on the ticket of a node, in the database or in a transaction still open. */
 export const takeOnTicketOn = async (
   database: Database,
   name: NodeName,
@@ -76,7 +74,6 @@ export const takeOnTicketOn = async (
     .where(eq(ticket.id, nodeIdOf(name)));
 };
 
-/** An organisation with sites in two divisions, and one without a division. */
 export const createSiteHierarchy = async (database: Database) => {
   await database.insert(node).values([...SITE_HIERARCHY]);
 

@@ -30,7 +30,7 @@ export type Outcome = Readonly<{ succeeded: boolean; message: string }>;
 
 type Action = (
   database: Database,
-  args: Array<string>,
+  args: ReadonlyArray<string>,
 ) => Promise<Outcome>;
 
 const succeed = (message: string): Outcome => ({ succeeded: true, message });
@@ -41,7 +41,7 @@ const showOnce = ({ id, key }: IssuedApiKey): Outcome =>
 
 const issue: Action = async (database, args) => {
   const { values } = parseArgs({
-    args,
+    args: [...args],
     options: {
       client: { type: "string" },
       scope: { type: "string" },
@@ -75,13 +75,11 @@ const ACTIONS = new Map([["issue", issue], ["rotate", rotate], [
   revoke,
 ]]);
 
-/** Whether the arguments are at fault, rather than the database. */
 const isUsageError = (error: unknown): error is Error =>
   error instanceof z.ZodError ||
   (error instanceof TypeError && "code" in error &&
     String(error.code).startsWith("ERR_PARSE_ARGS"));
 
-/** Issues, rotates or revokes an API key, and tells the admin what came of it. */
 export const runAdminCommand = async (
   database: Database,
   [name = "", ...args]: ReadonlyArray<string>,

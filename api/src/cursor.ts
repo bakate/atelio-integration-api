@@ -30,7 +30,6 @@ const checksum = async (content: string): Promise<string> =>
     await crypto.subtle.digest("SHA-256", new TextEncoder().encode(content)),
   ).slice(0, CHECKSUM_LENGTH);
 
-/** Writes a position as the opaque text a client sends back, tied to the scope it was read in. */
 export const encodeCursor = async (
   { nodeId }: Scope,
   { position: { updatedAt, id }, syncStartedAt }: CursorContent,

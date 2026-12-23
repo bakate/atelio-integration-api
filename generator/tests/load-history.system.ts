@@ -5,7 +5,6 @@ import { openTestDatabase } from "@atelio/api/testing";
 import type { History } from "../src/generate-history.ts";
 import { loadHistory } from "../src/load-history.ts";
 
-/** Writes a time read from PostgreSQL the way the history does. */
 const isoTime = (time: string): string =>
   Temporal.Instant.from(time).toString({ smallestUnit: "millisecond" });
 

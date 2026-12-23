@@ -17,7 +17,7 @@ TypeScript is strict: no `any`, and no `as` cast to silence the compiler. A valu
 
 An expected failure, such as a malformed cursor, is a value the caller must narrow, never an exception: a union such as `{ outcome: "read" } | { outcome: "malformed" }` (`decodeCursor`). `throw` is kept for programmer errors and for invalid configuration at startup.
 
-A domain concept that a primitive would blur gets its own type, such as `Scope`, which only `authorize` makes (ADR 0002).
+A domain concept that a primitive would blur gets its own type, such as `Scope`, which only `authorize` makes (ADR 0002). A branded type needs one cast, in the only function that makes it: `{ nodeId } as Scope` in `authorize` is the one allowed `as`, besides `as const`.
 
 ## Parse at the boundary, trust inside
 
