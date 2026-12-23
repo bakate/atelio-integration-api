@@ -160,3 +160,15 @@ test("Given a report waiting for the network and the next one being written, whe
     system.queuedAsRefused("Guard rail missing"),
   ]);
 });
+
+test("Given the app built without Sentry or Honeycomb, when the operator reports a deviation, then it is recorded as before, v2 receives no traceparent, and nothing is sent elsewhere", async () => {
+  using system = createSystemUnderTest();
+  await system.givenTheOperatorActing();
+  await system.writeReport("Guard rail missing");
+
+  await system.send();
+
+  expect(system.notice()).toBe(system.recordedMessage("Guard rail missing"));
+  expect(system.tracedCalls()).toEqual([]);
+  expect(system.originsCalled()).toEqual([system.entryPointOrigin()]);
+});

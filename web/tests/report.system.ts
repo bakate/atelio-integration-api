@@ -1,6 +1,7 @@
 import { mount, type VueWrapper } from "@vue/test-utils";
 import { IDBFactory } from "fake-indexeddb";
 import { vi } from "vitest";
+import { LOCAL_ENTRY_POINT_URL } from "../src/local.ts";
 import en from "../src/locales/en.json" with { type: "json" };
 import type { QueuedReport } from "../src/report/send-queue.ts";
 
@@ -39,7 +40,12 @@ export const createSystemUnderTest = () => {
   const secondsOfEachReportSent: Array<number> = [];
   let reportStatus = 201;
   let networkCut = false;
-  const fakeEntryPoint = (input: URL) => {
+  const calls: Array<Readonly<{ origin: string; traced: boolean }>> = [];
+  const fakeEntryPoint = (input: URL, init?: RequestInit) => {
+    calls.push({
+      origin: input.origin,
+      traced: new Headers(init?.headers).has("traceparent"),
+    });
     switch (input.pathname) {
       case "/v2/members":
         return Promise.resolve(json({ data: [OPERATOR] }));
@@ -154,6 +160,9 @@ export const createSystemUnderTest = () => {
     recordedMessage: (title: string) =>
       en.report.recorded.replace("{title}", title),
     sessionEndedMessage: () => en.report.refusals.sessionEnded,
+    tracedCalls: () => calls.filter(({ traced }) => traced),
+    originsCalled: () => [...new Set(calls.map(({ origin }) => origin))],
+    entryPointOrigin: () => new URL(LOCAL_ENTRY_POINT_URL).origin,
     [Symbol.dispose]: () => {
       app?.unmount();
       vi.unstubAllGlobals();

@@ -89,6 +89,10 @@ export const createSystemUnderTest = (page: Page) => {
         { times: 1 },
       ),
     send: () => report.getByRole("button", { name: en.report.send }).click(),
+    sendAndSeeItRecorded: async () => {
+      await report.getByRole("button", { name: en.report.send }).click();
+      await report.getByText(RECORDED_BEFORE).waitFor();
+    },
     sendWithADoubleTap: async () => {
       await report.getByRole("button", { name: en.report.send }).dblclick();
       await report.getByText(RECORDED_BEFORE).waitFor();

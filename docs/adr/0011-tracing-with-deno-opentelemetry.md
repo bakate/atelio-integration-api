@@ -1,6 +1,6 @@
 # ADR 0011: tracing with Deno's OpenTelemetry, a sync timed by its cursor
 
-Status: accepted (2026-12-22)
+Status: accepted (2026-12-22), extended by ADR 0022
 
 ## Context
 

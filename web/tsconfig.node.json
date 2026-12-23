@@ -7,6 +7,7 @@
     "src/shop-floor/opening.ts",
     "src/shop-floor/categories.ts",
     "src/report/report-draft.ts",
+    "src/entry-point/trace-context.ts",
     "e2e/**/*"
   ],
   "compilerOptions": {

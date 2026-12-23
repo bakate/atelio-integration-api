@@ -23,6 +23,7 @@ import {
 } from "./reports.ts";
 import { CATEGORIES } from "./schema.ts";
 import type { Ticket } from "./tickets.ts";
+import { traceDatabase } from "./tracing.ts";
 
 const factory = createFactory();
 
@@ -153,16 +154,19 @@ const reportTicketOperation: Operation = {
     factory.createHandlers(
       requireCredential(database, DEMO_SESSION_EXPECTED),
       requirePermission(TICKETS_REPORT),
-      async (context) =>
-        answerReport(
+      async (context) => {
+        const body = await readJson(context);
+        return answerReport(
           context,
-          await reportTicket(database, {
-            scope: context.var.scope,
-            idempotencyKey: context.req.header("Idempotency-Key"),
-            body: await readJson(context),
-            now: Temporal.Now.instant(),
-          }),
-        ),
+          await traceDatabase("report", () =>
+            reportTicket(database, {
+              scope: context.var.scope,
+              idempotencyKey: context.req.header("Idempotency-Key"),
+              body,
+              now: Temporal.Now.instant(),
+            })),
+        );
+      },
     ),
 };
 

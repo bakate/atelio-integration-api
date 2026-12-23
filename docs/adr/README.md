@@ -12,7 +12,7 @@
 | [0008](0008-no-ports-while-v2-only-reads.md) | No hexagonal architecture while v2 only reads tickets | Superseded by 0012 |
 | [0009](0009-entry-point-on-render.md) | The entry point on Render, beside v1 | Accepted |
 | [0010](0010-reference-written-beside-the-routes.md) | An OpenAPI description written beside the routes, rendered by Scalar | Accepted, amended by 0016 |
-| [0011](0011-tracing-with-deno-opentelemetry.md) | Tracing with Deno's OpenTelemetry, a sync timed by its cursor | Accepted |
+| [0011](0011-tracing-with-deno-opentelemetry.md) | Tracing with Deno's OpenTelemetry, a sync timed by its cursor | Accepted, extended by 0022 |
 | [0012](0012-rules-as-pure-functions.md) | The rules of a ticket's life as pure functions, still no ports | Accepted |
 | [0013](0013-web-on-node-and-pnpm.md) | `web/` on Node and pnpm, the native tooling of a Vue front end | Accepted |
 | [0014](0014-demo-sessions-not-sign-in.md) | Demo sessions signed by the API, not sign-in | Accepted |
@@ -23,3 +23,4 @@
 | [0019](0019-a-report-claims-its-idempotency-key-first.md) | A report claims its idempotency key before its ticket | Accepted |
 | [0020](0020-a-sent-report-waits-in-the-send-queue-unchanged.md) | A sent report waits in the send queue, unchanged, never in the form | Accepted |
 | [0021](0021-writes-limited-in-memory-and-reset-every-night.md) | Writes limited in the entry point's memory, and the demonstration reset every night | Accepted |
+| [0022](0022-the-app-reports-to-sentry-and-traces-into-honeycomb.md) | The app reports its errors to Sentry, and traces its calls into Honeycomb | Accepted |
