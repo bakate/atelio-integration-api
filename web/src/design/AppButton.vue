@@ -22,6 +22,11 @@ import { Primitive } from "reka-ui";
   cursor: pointer;
 }
 
+.app-button[aria-disabled="true"] {
+  cursor: progress;
+  opacity: 0.6;
+}
+
 .app-button:focus-visible {
   outline: var(--focus-ring);
   outline-offset: 2px;

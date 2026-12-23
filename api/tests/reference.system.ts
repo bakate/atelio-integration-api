@@ -57,12 +57,25 @@ const documentedSecurity = ({ paths, components }: Description) => ({
   ),
 });
 
+const SCHEMA_REFERENCE = /"#\/components\/schemas\/(\w+)"/g;
+
+const referencedSchemas = (description: unknown) =>
+  [
+    ...new Set(
+      JSON.stringify(description).matchAll(SCHEMA_REFERENCE).map(([, name]) =>
+        name
+      ),
+    ),
+  ].toSorted();
+
 export const createSystemUnderTest = async () => {
   const testDatabase = await openTestDatabase();
   const app = createApp(testDatabase.database, TEST_SETTINGS);
 
+  const readRawDescription = async (): Promise<unknown> =>
+    (await app.request(DESCRIPTION_PATH)).json();
   const readDescription = async (): Promise<Description> =>
-    Description.parse(await (await app.request(DESCRIPTION_PATH)).json());
+    Description.parse(await readRawDescription());
 
   return {
     openReference: async () => {
@@ -85,6 +98,13 @@ export const createSystemUnderTest = async () => {
       return Object.values(content).flatMap(({ examples }) =>
         Object.values(examples).map(({ value }) => value.detail)
       );
+    },
+    readUndescribedSchemas: async (): Promise<ReadonlyArray<string>> => {
+      const raw = await readRawDescription();
+      const described = new Set(
+        Object.keys(Description.parse(raw).components.schemas),
+      );
+      return referencedSchemas(raw).filter((name) => !described.has(name));
     },
     readDocumentedSchemas: async () =>
       Object.keys((await readDescription()).components.schemas),

@@ -29,12 +29,21 @@ export const HUDDLE_GROUPS = [
 
 export type HuddleGroup = (typeof HUDDLE_GROUPS)[number];
 
+const EndedHuddle = z.object({
+  ended_at: z.string(),
+  ran_by: z.object({ name: z.string() }),
+});
+
+export type EndedHuddle = Readonly<z.infer<typeof EndedHuddle>>;
+
 const CurrentHuddle = z.object({
   new: z.array(HuddleTicket),
   stalled: z.array(HuddleTicket),
   verification_due: z.array(HuddleTicket),
   deleted: z.array(HuddleTicket),
   other_count: z.number(),
+  last_huddle: EndedHuddle.nullable(),
+  cursor: z.string(),
 });
 
 export type CurrentHuddle = Readonly<z.infer<typeof CurrentHuddle>>;
@@ -51,4 +60,16 @@ export const readCurrentHuddle = async (): Promise<HuddleReading> => {
   return answer.outcome === "answered"
     ? { outcome: "read", huddle: answer.body }
     : { outcome: "failed" };
+};
+
+export type HuddleEnding = Readonly<{ outcome: "ended" | "failed" }>;
+
+/** Ending it again with nothing new since is ended too: the entry point records nothing more. */
+export const endHuddle = async (cursor: string): Promise<HuddleEnding> => {
+  const answer = await callV2({
+    path: "/v2/huddles/current/end",
+    schema: EndedHuddle,
+    post: { cursor },
+  });
+  return { outcome: answer.outcome === "answered" ? "ended" : "failed" };
 };

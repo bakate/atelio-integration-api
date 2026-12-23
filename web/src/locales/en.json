@@ -34,6 +34,11 @@
     "readingFailed": "The huddle could not be read.",
     "retry": "Read it again",
     "toReview": "To review",
+    "lastHuddle": "The last huddle ended on {when}, run by {member}.",
+    "firstHuddle": "The zone's first huddle: it covers the last 7 days.",
+    "end": "End the huddle",
+    "ending": "Ending the huddle…",
+    "endingFailed": "The huddle could not be ended. Try again.",
     "groups": {
       "new": "New since the last huddle",
       "stalled": "Stalled",

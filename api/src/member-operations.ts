@@ -1,4 +1,3 @@
-import type { Context } from "hono";
 import { createFactory } from "hono/factory";
 import { DEMO_SESSION_EXPECTED } from "./authentication.ts";
 import { DemoSessionRequest, issueDemoSession } from "./demo-sessions.ts";
@@ -8,7 +7,12 @@ import {
   listMembersToPick,
   ROLE_PERMISSIONS,
 } from "./members.ts";
-import { jsonContent, type Operation, problemExample } from "./operation.ts";
+import {
+  jsonContent,
+  type Operation,
+  problemExample,
+  readJson,
+} from "./operation.ts";
 import { answerProblem, v2Problems } from "./problem.ts";
 
 const factory = createFactory();
@@ -20,14 +24,6 @@ const MEMBER_EXAMPLE = {
   permissions: ROLE_PERMISSIONS.team_lead,
   branch: { node_id: 57, level: "zone", name: "Packaging" },
 } as const;
-
-const readJson = async (context: Context): Promise<unknown> => {
-  try {
-    return await context.req.json();
-  } catch {
-    return undefined;
-  }
-};
 
 const listMembersToPickOperation: Operation = {
   method: "GET",

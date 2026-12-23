@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import type { Page } from "@playwright/test";
+import { type Browser, expect, type Page, test } from "@playwright/test";
 import en from "../src/locales/en.json" with { type: "json" };
 const GROUP_TITLES = {
   new: en.huddle.groups.new,
@@ -18,24 +18,37 @@ const HUDDLE_GROUPS = [
 ] as const satisfies ReadonlyArray<HuddleGroup>;
 
 const [ACTING_BEFORE] = en.members.acting.split("{member}");
+const [LAST_HUDDLE_BEFORE] = en.huddle.lastHuddle.split("{when}");
 
 // vue-i18n's plural forms: none | one | many.
 const [, OTHERS_AFTER] = (en.huddle.others.split(" | ").at(-1) ?? "").split(
   "{count}",
 );
 
-export const createSystemUnderTest = (page: Page) => {
+// "{name}, {role} of {branch}": what comes between the name and the role.
+const AFTER_NAME = en.members.member.slice(
+  "{name}".length,
+  en.members.member.indexOf("{role}"),
+);
+const nameOf = (label: string) => label.split(AFTER_NAME)[0]?.trim() ?? "";
+
+type Fixtures = Readonly<{ page: Page; browser: Browser }>;
+
+export const createSystemUnderTest = ({ page, browser }: Fixtures) => {
+  let pickedTeamLead = "";
   const huddle = page.getByRole("region", { name: en.huddle.title });
+  const lastHuddle = huddle.getByText(LAST_HUDDLE_BEFORE ?? "");
   const group = (name: HuddleGroup) =>
     huddle.getByRole("region", { name: GROUP_TITLES[name] });
 
   return {
     openTheAppAsTheTeamLead: async () => {
       await page.goto("/");
-      await page
+      const teamLead = page
         .getByRole("region", { name: en.members.title })
-        .getByRole("button", { name: en.members.roles.teamLead })
-        .click();
+        .getByRole("button", { name: en.members.roles.teamLead });
+      pickedTeamLead = nameOf((await teamLead.textContent()) ?? "");
+      await teamLead.click();
       await huddle.getByRole("listitem").first().waitFor();
     },
     openTheAppAsAnOperator: async () => {
@@ -54,6 +67,17 @@ export const createSystemUnderTest = (page: Page) => {
       return HUDDLE_GROUPS.filter((_, index) => counts[index] === 0);
     },
     others: () => huddle.getByText(OTHERS_AFTER ?? ""),
+    lastHuddle: () => lastHuddle.textContent(),
+    pickedTeamLead: () => pickedTeamLead,
+    onAnotherTablet: async () => {
+      const tablet = await browser.newContext(test.info().project.use);
+      return createSystemUnderTest({ page: await tablet.newPage(), browser });
+    },
+    endTheHuddle: async () => {
+      const before = (await lastHuddle.textContent()) ?? "";
+      await huddle.getByRole("button", { name: en.huddle.end }).click();
+      await expect(lastHuddle).not.toHaveText(before);
+    },
     goToGroupWithTheKeyboard: async (name: HuddleGroup) => {
       const link = huddle.getByRole("link", {
         name: new RegExp(`^${GROUP_TITLES[name]}`),

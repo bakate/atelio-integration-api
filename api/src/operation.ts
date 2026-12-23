@@ -1,4 +1,4 @@
-import type { Hono } from "hono";
+import type { Context, Hono } from "hono";
 import type { H } from "hono/types";
 import type { Database } from "./database.ts";
 import { type Problem, PROBLEM_CONTENT_TYPE } from "./problem.ts";
@@ -79,3 +79,11 @@ export const jsonContent = (schema: string, example: unknown) => ({
     example,
   },
 });
+
+export const readJson = async (context: Context): Promise<unknown> => {
+  try {
+    return await context.req.json();
+  } catch {
+    return undefined;
+  }
+};

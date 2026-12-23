@@ -145,7 +145,7 @@ A sync that collects only what changed in the scope since the previous one.
 _Avoid_: Export, full sync, polling
 
 **Cursor** (fr. _curseur_):
-The opaque position an incremental sync has reached. The integration client sends it back as is, to read the next page or to start its next sync.
+The opaque position an incremental sync, or a huddle, has reached. Its client sends it back as is: to read the next page or start the next sync, or to end the huddle, so that the zone's next one starts from it.
 _Avoid_: Offset, page number, token
 
 **Ticket version** (fr. _version de ticket_):
