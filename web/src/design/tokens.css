@@ -5,10 +5,22 @@
   --colour-surface: #f3f5f8;
   --colour-action: #0b5cad;
   --colour-on-action: #ffffff;
-  --colour-ready: #1d6b36;
   --colour-failed: #a4161a;
   --colour-track: #d7dde4;
   --colour-focus: #0b5cad;
+  --colour-on-danger: #ffffff;
+  --colour-success: #1d6b36;
+  --colour-on-success: #ffffff;
+  --colour-warning: #f5c344;
+  --colour-on-warning: #1b1f24;
+
+  /* WCAG AA: each category keeps at least 4.5:1 against its "on" colour. Safety alone is red. */
+  --colour-category-safety: var(--colour-failed);
+  --colour-category-quality: #5b2a86;
+  --colour-category-cost: #7a4a00;
+  --colour-category-delivery: #0b5f66;
+  --colour-category-people: #8a2d5c;
+  --colour-on-category: #ffffff;
 
   --space-1: 0.25rem;
   --space-2: 0.5rem;
@@ -27,6 +39,36 @@
   --touch-target: 2.75rem;
   --radius: 0.5rem;
   --focus-ring: 3px solid var(--colour-focus);
+}
+
+[data-tone="neutral"] {
+  --tone-background: var(--colour-paper);
+  --tone-on: var(--colour-ink);
+  --tone-edge: var(--colour-muted-ink);
+}
+
+[data-tone="information"] {
+  --tone-background: var(--colour-action);
+  --tone-on: var(--colour-on-action);
+  --tone-edge: var(--colour-action);
+}
+
+[data-tone="warning"] {
+  --tone-background: var(--colour-warning);
+  --tone-on: var(--colour-on-warning);
+  --tone-edge: var(--colour-warning);
+}
+
+[data-tone="success"] {
+  --tone-background: var(--colour-success);
+  --tone-on: var(--colour-on-success);
+  --tone-edge: var(--colour-success);
+}
+
+[data-tone="danger"] {
+  --tone-background: var(--colour-failed);
+  --tone-on: var(--colour-on-danger);
+  --tone-edge: var(--colour-failed);
 }
 
 *,

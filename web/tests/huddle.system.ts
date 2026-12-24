@@ -1,6 +1,6 @@
 import { mount, type DOMWrapper, type VueWrapper } from "@vue/test-utils";
 import { vi } from "vitest";
-import type { TicketState } from "../src/huddle/current-huddle.ts";
+import type { HuddleGroup, TicketState } from "../src/huddle/current-huddle.ts";
 
 type Shown = Readonly<{ title: string; state: TicketState }>;
 
@@ -152,6 +152,8 @@ export const createSystemUnderTest = () => {
       ticketTitled(title)
         .findAll("button")
         .map((button) => button.text()),
+    emptyStateOf: (group: HuddleGroup) =>
+      opened().get(`#huddle-${group} .huddle__empty`).text(),
     noticeOn: (title: string) =>
       ticketTitled(title).get('[role="status"]').text(),
     versionsSent: (): ReadonlyArray<string | null> => versionsSent,
