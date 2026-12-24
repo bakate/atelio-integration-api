@@ -12,6 +12,7 @@ import {
   type Draft,
   type DraftProblem,
   lineToPrefill,
+  problemsOf,
 } from "./report-draft.ts";
 import { keepReporting, resumeKeptReporting } from "./report-storage.ts";
 import {
@@ -20,6 +21,7 @@ import {
   sendReport,
 } from "./reports.ts";
 import {
+  hasLeftTheForm,
   outcomesBetween,
   type Reporting,
   replayReport,
@@ -44,6 +46,8 @@ export const reportsInTheSendQueue = computed(() =>
     : 0,
 );
 
+export type DraftAfterSend = "kept in the form" | "left the form";
+
 export type ReportFormMember = Readonly<{
   memberId: number;
   memberNodeId: number;
@@ -55,7 +59,11 @@ export const useReportForm = (
 ) => {
   const lines = ref<LinesReading>();
   const reporting = shallowRef(startReporting(memberNodeId));
-  const problems = ref<ReadonlyArray<DraftProblem>>([]);
+  const problemsWhenSent = ref<ReadonlyArray<DraftProblem>>([]);
+  const problems = computed(() => {
+    const remaining = new Set(problemsOf(reporting.value.draft));
+    return problemsWhenSent.value.filter((problem) => remaining.has(problem));
+  });
   let failedReplays = 0;
   let replaying = false;
   let nextReplay: ReturnType<typeof setTimeout> | undefined;
@@ -117,13 +125,13 @@ export const useReportForm = (
     if (line) nodeId.value = line.node_id;
   };
 
-  const send = async () => {
+  const send = async (): Promise<DraftAfterSend> => {
     const sent = sendDraft(reporting.value);
     if (sent.outcome === "incomplete") {
-      problems.value = sent.problems;
-      return;
+      problemsWhenSent.value = sent.problems;
+      return "kept in the form";
     }
-    problems.value = [];
+    problemsWhenSent.value = [];
     reporting.value = sent.reporting;
     const sending = await sendReport(sent.report);
     reporting.value = settleReport(reporting.value, {
@@ -131,6 +139,9 @@ export const useReportForm = (
       sending,
     });
     scheduleReplay();
+    return hasLeftTheForm(reporting.value, sent.report)
+      ? "left the form"
+      : "kept in the form";
   };
 
   const nodeId = fieldOf("nodeId");

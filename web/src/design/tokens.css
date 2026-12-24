@@ -83,9 +83,30 @@
   box-sizing: border-box;
 }
 
+/* What is pinned to the bottom of the screen declares it with data-pinned; toasts, content and the
+   focus stay above the sum. */
+:root:has([data-pinned="tab-bar"]) {
+  --bottom-bar-block-size: calc(
+    var(--touch-target-primary) + var(--space-4) + env(safe-area-inset-bottom)
+  );
+}
+
+:root:has([data-pinned="action"]:not([hidden] *)) {
+  --pinned-action-block-size: calc(
+    var(--touch-target-primary) + var(--space-2)
+  );
+}
+
+:root {
+  --bottom-reserved: calc(
+    var(--bottom-bar-block-size, env(safe-area-inset-bottom)) +
+      var(--pinned-action-block-size, 0px)
+  );
+}
+
 html {
-  /* WCAG 2.4.11: a control focused by the keyboard is never hidden under the bottom bar. */
-  scroll-padding-block-end: calc(var(--touch-target-primary) + var(--space-6));
+  /* WCAG 2.4.11: a control focused by the keyboard is never hidden under what is pinned. */
+  scroll-padding-block-end: calc(var(--bottom-reserved) + var(--space-2));
 }
 
 body {

@@ -51,7 +51,11 @@ const openTheAppAs = async (
     import("../src/App.vue"),
     import("../src/i18n.ts"),
   ]);
-  const app = mount(App, { global: { plugins: [i18n] } });
+  // Attached, so that the focus moves as in a browser.
+  const app = mount(App, {
+    attachTo: document.body,
+    global: { plugins: [i18n] },
+  });
   await settle();
   const offered = app
     .findAll("li button")

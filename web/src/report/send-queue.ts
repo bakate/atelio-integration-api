@@ -197,6 +197,12 @@ export const settleReport = (
   return withRefusedAsDraft({ ...reporting, queue: settledQueue });
 };
 
+// Recorded or waiting, a report sent from the form is in the queue; refused, it stays the draft.
+export const hasLeftTheForm = (
+  { queue }: Reporting,
+  { idempotencyKey }: Report,
+): boolean => queue.some((queued) => isReport(queued, idempotencyKey));
+
 export const secondsBeforeReplay = (failedReplays: number): number =>
   Math.min(2 ** Math.max(failedReplays - 1, 0), REPLAY_SECONDS_AT_MOST);
 
