@@ -1,18 +1,8 @@
-import { mount, type VueWrapper } from "@vue/test-utils";
+import type { VueWrapper } from "@vue/test-utils";
 import { IDBFactory } from "fake-indexeddb";
 import { vi } from "vitest";
+import { json, OPERATOR, stubV2As } from "./app-as-member.ts";
 import { FAKED_TIMERS, nextTurns } from "./indexed-db.ts";
-
-const OPERATOR = {
-  id: 2,
-  name: "Lou Mercier",
-  role: "operator",
-  permissions: ["tickets:read", "tickets:report"],
-  branch: { node_id: 5, name: "Line 1" },
-} as const;
-
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status });
 
 export const createSystemUnderTest = () => {
   vi.useFakeTimers({ toFake: [...FAKED_TIMERS] });
@@ -20,16 +10,8 @@ export const createSystemUnderTest = () => {
   // Without a service worker, out of scope, the app cannot load without network: going offline
   // cuts what reports need, v2's tickets.
   let networkCut = false;
-  let calls = 0;
-  const fakeEntryPoint = (input: URL) => {
-    calls += 1;
+  const v2 = stubV2As(OPERATOR, (input) => {
     switch (input.pathname) {
-      case "/v2/members":
-        return Promise.resolve(json({ data: [OPERATOR] }));
-      case "/v2/demo-sessions":
-        return Promise.resolve(json({ token: "operator" }));
-      case "/v2/me":
-        return Promise.resolve(json(OPERATOR));
       case "/v2/lines":
         return Promise.resolve(
           json({ data: [{ node_id: 5, name: "Line 1" }] }),
@@ -41,8 +23,7 @@ export const createSystemUnderTest = () => {
       default:
         return Promise.resolve(json({}));
     }
-  };
-  vi.stubGlobal("fetch", vi.fn(fakeEntryPoint));
+  });
   vi.spyOn(navigator, "onLine", "get").mockImplementation(() => !networkCut);
   let app: VueWrapper | undefined;
 
@@ -71,18 +52,7 @@ export const createSystemUnderTest = () => {
   };
 
   const openTheAppAsTheOperator = async () => {
-    vi.resetModules();
-    const [{ default: App }, { i18n }] = await Promise.all([
-      import("../src/App.vue"),
-      import("../src/i18n.ts"),
-    ]);
-    app = mount(App, { global: { plugins: [i18n] } });
-    await nextTurns();
-    await opened()
-      .findAll("li button")
-      .find((button) => button.text().startsWith(OPERATOR.name))
-      ?.trigger("click");
-    await nextTurns();
+    app = await v2.openTheApp(nextTurns);
   };
 
   return {
@@ -102,7 +72,7 @@ export const createSystemUnderTest = () => {
       await nextTurns();
     },
     indicator: () => opened().get('header [role="status"]').text(),
-    callsToV2: () => calls,
+    callsToV2: () => v2.calls().length,
     [Symbol.dispose]: () => {
       app?.unmount();
       vi.restoreAllMocks();
