@@ -8,12 +8,20 @@ type Shown = Readonly<{ title: string; state: TicketState }>;
 export type V2Answer =
   "applied" | "changed by a colleague" | "not allowed" | "deleted";
 
+const TEAM_LEAD = {
+  id: 1,
+  name: "Robin Martin",
+  role: "team_lead",
+  permissions: ["tickets:read", "huddles:run"],
+  branch: { node_id: 58, name: "Packaging" },
+} as const;
+
 const SHOWN_AT = "2026-12-22T14:12:00Z";
 const CHANGED_AT = "2026-12-23T08:01:12.345678Z";
 
 const huddleTicket = ({ title, state }: Shown, index: number) => ({
   id: 1000 + index,
-  node_id: 58,
+  node_id: TEAM_LEAD.branch.node_id,
   category: "safety",
   title,
   state,
@@ -63,18 +71,27 @@ export const createSystemUnderTest = () => {
   const versionsSent: Array<string | null> = [];
 
   const fakeEntryPoint = (input: URL, init?: RequestInit) => {
-    if (input.pathname === "/v2/huddles/current") {
-      return Promise.resolve(
-        json({
-          new: shown,
-          stalled: [],
-          verification_due: [],
-          deleted: [],
-          other_count: 0,
-          last_huddle: null,
-          cursor: "cursor",
-        }),
-      );
+    switch (input.pathname) {
+      case "/v2/openapi.json":
+        return Promise.resolve(json({}));
+      case "/v2/members":
+        return Promise.resolve(json({ data: [TEAM_LEAD] }));
+      case "/v2/demo-sessions":
+        return Promise.resolve(json({ token: "team lead" }));
+      case "/v2/me":
+        return Promise.resolve(json(TEAM_LEAD));
+      case "/v2/huddles/current":
+        return Promise.resolve(
+          json({
+            new: shown,
+            stalled: [],
+            verification_due: [],
+            deleted: [],
+            other_count: 0,
+            last_huddle: null,
+            cursor: "cursor",
+          }),
+        );
     }
     const [, id] = input.pathname.match(COMMAND_PATH) ?? [];
     const ticket = shown.find((each) => String(each.id) === id);
@@ -83,13 +100,18 @@ export const createSystemUnderTest = () => {
     return Promise.resolve(ANSWERS[answer](ticket));
   };
   vi.stubGlobal("fetch", vi.fn(fakeEntryPoint));
-  let screen: VueWrapper | undefined;
+  let app: VueWrapper | undefined;
 
   const settle = () => new Promise((resolve) => setTimeout(resolve));
 
+  const opened = (): VueWrapper => {
+    if (!app) throw new Error("Open the app first.");
+    return app;
+  };
+
   const ticketTitled = (title: string): DOMWrapper<Element> => {
-    if (!screen) throw new Error("Open the huddle first.");
-    const found = screen
+    const found = opened()
+      .get('[aria-labelledby="huddle-title"]')
       .findAll("li")
       .find((item) => item.text().includes(title));
     if (!found) throw new Error(`The huddle shows no ticket titled ${title}.`);
@@ -105,14 +127,17 @@ export const createSystemUnderTest = () => {
     },
     givenTheHuddleOpened: async () => {
       vi.resetModules();
-      const [{ default: HuddleScreen }, { i18n }] = await Promise.all([
-        import("../src/huddle/HuddleScreen.vue"),
+      const [{ default: App }, { i18n }] = await Promise.all([
+        import("../src/App.vue"),
         import("../src/i18n.ts"),
       ]);
-      screen = mount(HuddleScreen, {
-        props: { zone: "Packaging" },
-        global: { plugins: [i18n] },
-      });
+      app = mount(App, { global: { plugins: [i18n] } });
+      await settle();
+      const teamLead = opened()
+        .findAll("li button")
+        .find((button) => button.text().startsWith(TEAM_LEAD.name));
+      if (!teamLead) throw new Error("The app offers no team lead to pick.");
+      await teamLead.trigger("click");
       await settle();
     },
     act: async (title: string, action: string) => {
@@ -132,7 +157,7 @@ export const createSystemUnderTest = () => {
     versionsSent: (): ReadonlyArray<string | null> => versionsSent,
     versionShown: `"${SHOWN_AT}"`,
     [Symbol.dispose]: () => {
-      screen?.unmount();
+      app?.unmount();
       vi.unstubAllGlobals();
     },
   };
