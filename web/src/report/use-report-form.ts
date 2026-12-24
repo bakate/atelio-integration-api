@@ -20,11 +20,13 @@ import {
   sendReport,
 } from "./reports.ts";
 import {
+  outcomesBetween,
   type Reporting,
   replayReport,
   reportsToReplay,
   reportsWithoutAnswer,
   secondsBeforeReplay,
+  type SendOutcome,
   sendDraft,
   settleReport,
   startReporting,
@@ -47,7 +49,10 @@ export type ReportFormMember = Readonly<{
   memberNodeId: number;
 }>;
 
-export const useReportForm = ({ memberId, memberNodeId }: ReportFormMember) => {
+export const useReportForm = (
+  { memberId, memberNodeId }: ReportFormMember,
+  tell: (outcome: SendOutcome) => void,
+) => {
   const lines = ref<LinesReading>();
   const reporting = shallowRef(startReporting(memberNodeId));
   const problems = ref<ReadonlyArray<DraftProblem>>([]);
@@ -133,8 +138,9 @@ export const useReportForm = ({ memberId, memberNodeId }: ReportFormMember) => {
   const mounted: MountedReporting = { reporting };
   mountedReporting.value = mounted;
 
-  watch(reporting, (current) => {
+  watch(reporting, (current, before) => {
     if (restored) void keepReporting(memberId, current);
+    outcomesBetween(before, current).forEach(tell);
   });
 
   onMounted(async () => {

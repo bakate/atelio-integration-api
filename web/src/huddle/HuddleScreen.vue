@@ -20,12 +20,14 @@ import AppButton from "../design/AppButton.vue";
 import LoadingShape from "../design/LoadingShape.vue";
 import SkeletonBlock from "../design/SkeletonBlock.vue";
 import StatusPill from "../design/StatusPill.vue";
+import { type NoticeShownAs, showToast } from "../design/toasts.ts";
 import type { ButtonVariant, Tone } from "../design/tones.ts";
 import { categoryColour } from "../shop-floor/categories.ts";
 import CategoryMark from "../shop-floor/CategoryMark.vue";
 import {
   HUDDLE_GROUPS,
   type HuddleGroup,
+  type HuddleTicket,
   type TicketState,
 } from "./current-huddle.ts";
 import type { TicketAction } from "./ticket-actions.ts";
@@ -120,6 +122,14 @@ const NOTICES = {
 
 const SKELETON_TICKETS = 3;
 
+const NOTICES_SHOWN_AS = {
+  applied: "success",
+  "changed by a colleague": "in place",
+  "not allowed": "in place",
+  deleted: "in place",
+  failed: "in place",
+} as const satisfies Record<ActionNotice["outcome"], NoticeShownAs>;
+
 const { t, d } = useI18n();
 const { reading, read, ending, end, ticketView, act } = useHuddle();
 
@@ -133,6 +143,22 @@ const describeNotice = (notice: ActionNotice | undefined) => {
         state: t(STATES_IN_SENTENCE[notice.state]),
       })
     : t(NOTICES[notice.outcome]);
+};
+
+const noticeInPlace = (ticket: HuddleTicket) => {
+  const { notice } = ticketView(ticket);
+  return notice && NOTICES_SHOWN_AS[notice.outcome] === "in place"
+    ? notice
+    : undefined;
+};
+
+const actAndTell = async (ticket: HuddleTicket, action: TicketAction) => {
+  const notice = await act(ticket, action);
+  if (notice === undefined) return;
+  const shownAs = NOTICES_SHOWN_AS[notice.outcome];
+  if (shownAs !== "in place") {
+    showToast({ kind: shownAs, message: describeNotice(notice) });
+  }
 };
 </script>
 
@@ -245,17 +271,17 @@ const describeNotice = (notice: ActionNotice | undefined) => {
                     :aria-describedby="titleId(ticket.id)"
                     :variant="ACTION_VARIANTS[action]"
                     :icon="ACTION_ICONS[action]"
-                    @click="act(ticket, action)"
+                    @click="actAndTell(ticket, action)"
                     >{{ t(ACTION_NAMES[action]) }}</AppButton
                   >
                 </div>
                 <p
-                  v-if="ticketView(ticket).notice"
+                  v-if="noticeInPlace(ticket)"
                   role="status"
                   class="huddle__notice"
-                  :data-outcome="ticketView(ticket).notice?.outcome"
+                  :data-outcome="noticeInPlace(ticket)?.outcome"
                 >
-                  {{ describeNotice(ticketView(ticket).notice) }}
+                  {{ describeNotice(noticeInPlace(ticket)) }}
                 </p>
               </template>
             </li>

@@ -4,13 +4,22 @@ import { vi } from "vitest";
 import { LOCAL_ENTRY_POINT_URL } from "../src/local.ts";
 import en from "../src/locales/en.json" with { type: "json" };
 import type { QueuedReport } from "../src/report/send-queue.ts";
-import { json, notAnsweredYet, OPERATOR, stubV2As } from "./app-as-member.ts";
+import {
+  json,
+  notAnsweredYet,
+  OPERATOR,
+  stubV2As,
+  toastsShown,
+} from "./app-as-member.ts";
 import { FAKED_TIMERS, nextTurns } from "./indexed-db.ts";
 
+// A faked timeout of 0 set while timers advance waits 1 ms, which turns of the loop never reach.
 const answerAfter = (seconds: number, answer: () => Response) =>
-  new Promise<Response>((resolve) =>
-    setTimeout(() => resolve(answer()), seconds * 1000),
-  );
+  seconds === 0
+    ? Promise.resolve(answer())
+    : new Promise<Response>((resolve) =>
+        setTimeout(() => resolve(answer()), seconds * 1000),
+      );
 
 export const createSystemUnderTest = () => {
   vi.useFakeTimers({ toFake: [...FAKED_TIMERS] });
@@ -116,6 +125,12 @@ export const createSystemUnderTest = () => {
     listingLines: () => en.report.listingLines,
     titleTyped: () => titleInput().element.value,
     notice: () => opened().get(".report__sending").text(),
+    toasts: () => toastsShown(opened()),
+    problems: () =>
+      opened()
+        .findAll('[role="alert"] li')
+        .map((problem) => problem.text()),
+    noTitleMessage: () => en.report.problems.noTitle,
     reportsSentFromTheDevice: () =>
       opened()
         .findAll(".report__queued > li")

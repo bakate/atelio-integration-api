@@ -15,7 +15,7 @@ test("Given the team lead's huddle, when they take a new ticket on, then it show
 
   const title = await system.takeOnANewTicket();
 
-  await expect(system.ticketTitled(title)).toContainText(
+  await expect(system.toasts()).toContainText(
     noticeOf(en.huddle.statesInSentence.takenOn),
   );
   await expect(system.resolveOfferedOn(title)).toBeVisible();
@@ -31,7 +31,7 @@ test("Given the team lead's huddle, when they refute a due verification, then th
 
   const title = await system.refuteAVerificationDue();
 
-  await expect(system.ticketTitled(title)).toContainText(
+  await expect(system.toasts()).toContainText(
     noticeOf(en.huddle.statesInSentence.takenOn),
   );
   await expect(system.resolveOfferedOn(title)).toBeVisible();

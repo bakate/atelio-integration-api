@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { Check, CircleX, CloudOff, type LucideIcon, Send } from "@lucide/vue";
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import AppButton from "../design/AppButton.vue";
 import LoadingShape from "../design/LoadingShape.vue";
 import SkeletonBlock from "../design/SkeletonBlock.vue";
 import StatusPill from "../design/StatusPill.vue";
+import { type NoticeShownAs, showToast } from "../design/toasts.ts";
 import type { Tone } from "../design/tones.ts";
 import { CATEGORIES, categoryColour } from "../shop-floor/categories.ts";
 import CategoryMark from "../shop-floor/CategoryMark.vue";
@@ -14,7 +16,7 @@ import {
   TITLE_MAXIMUM_LENGTH,
 } from "./report-draft.ts";
 import type { Refusal } from "./reports.ts";
-import type { DraftNotice, QueuedReport } from "./send-queue.ts";
+import type { DraftNotice, QueuedReport, SendOutcome } from "./send-queue.ts";
 import { useReportForm } from "./use-report-form.ts";
 
 const props = defineProps<{ memberId: number; memberNodeId: number }>();
@@ -31,6 +33,13 @@ const NOTICE_MESSAGES = {
   recorded: "report.recorded",
   waiting: "report.waiting",
 } as const satisfies Record<Exclude<DraftNotice["state"], "refused">, string>;
+
+const NOTICES_SHOWN_AS = {
+  sending: "in place",
+  recorded: "success",
+  waiting: "waiting",
+  refused: "in place",
+} as const satisfies Record<DraftNotice["state"], NoticeShownAs>;
 
 const REFUSAL_MESSAGES = {
   "session ended": "report.refusals.sessionEnded",
@@ -65,6 +74,14 @@ const LIMITS = {
 };
 
 const { t } = useI18n();
+
+const tell = (outcome: SendOutcome) => {
+  showToast({
+    kind: NOTICES_SHOWN_AS[outcome.state],
+    message: describeNotice(outcome),
+  });
+};
+
 const {
   lines,
   nodeId,
@@ -76,12 +93,18 @@ const {
   queue,
   list,
   send,
-} = useReportForm(props);
+} = useReportForm(props, tell);
 
 const describeNotice = (notice: DraftNotice) => {
   if (notice.state === "refused") return t(REFUSAL_MESSAGES[notice.refusal]);
   return t(NOTICE_MESSAGES[notice.state], { title: notice.report.title });
 };
+
+const noticeInPlace = computed(() =>
+  notice.value && NOTICES_SHOWN_AS[notice.value.state] === "in place"
+    ? notice.value
+    : undefined,
+);
 </script>
 
 <template>
@@ -165,7 +188,9 @@ const describeNotice = (notice: DraftNotice) => {
         {{ t("report.send") }}
       </AppButton>
       <p class="report__sending" aria-live="polite">
-        <template v-if="notice">{{ describeNotice(notice) }}</template>
+        <template v-if="noticeInPlace">{{
+          describeNotice(noticeInPlace)
+        }}</template>
       </p>
     </form>
     <section

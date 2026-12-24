@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Browser, expect, type Page, test } from "@playwright/test";
+import { TOAST_HOTKEY } from "../src/design/toasts.ts";
 import en from "../src/locales/en.json" with { type: "json" };
 const GROUP_TITLES = {
   new: en.huddle.groups.new,
@@ -19,6 +20,7 @@ const HUDDLE_GROUPS = [
 
 const [ACTING_BEFORE] = en.members.acting.split("{member}");
 const [LAST_HUDDLE_BEFORE] = en.huddle.lastHuddle.split("{when}");
+const TOASTS_REGION = en.toasts.viewport.replace("{hotkey}", TOAST_HOTKEY);
 
 // vue-i18n's plural forms: none | one | many.
 const [, OTHERS_AFTER] = (en.huddle.others.split(" | ").at(-1) ?? "").split(
@@ -77,8 +79,8 @@ export const createSystemUnderTest = ({ page, browser }: Fixtures) => {
       act({ in: "new", action: en.huddle.actions.takeOn }),
     refuteAVerificationDue: () =>
       act({ in: "verification_due", action: en.huddle.actions.refuted }),
-    ticketTitled: (title: string) =>
-      huddle.getByRole("listitem").filter({ hasText: title }),
+    toasts: () =>
+      page.getByRole("region", { name: TOASTS_REGION, exact: true }),
     resolveOfferedOn: (title: string) =>
       huddle
         .getByRole("listitem")

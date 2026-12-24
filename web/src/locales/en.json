@@ -132,5 +132,10 @@
       "unknownLine": "This line is no longer in your branch. Choose another, then send the report again.",
       "invalidReport": "The report was refused. Check it, then send it again."
     }
+  },
+  "toasts": {
+    "label": "Notification",
+    "viewport": "Notifications ({hotkey})",
+    "dismiss": "Dismiss"
   }
 }
