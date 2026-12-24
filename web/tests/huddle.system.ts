@@ -1,21 +1,25 @@
 import type { DOMWrapper, VueWrapper } from "@vue/test-utils";
 import { vi } from "vitest";
+import { z } from "zod";
 import type { HuddleGroup, TicketState } from "../src/huddle/current-huddle.ts";
 import en from "../src/locales/en.json" with { type: "json" };
 import type { Screen } from "../src/shop-floor/screens.ts";
 import {
   chooseTab,
+  dismissTheFirstToast,
   json,
   notAnsweredYet,
   stubV2As,
   TEAM_LEAD,
+  toastsAnnounced,
+  toastsShown,
 } from "./app-as-member.ts";
 
 type Shown = Readonly<{ title: string; state: TicketState }>;
 
 /** What v2 answers the next command, as a colleague's change since the huddle may make it. */
 export type V2Answer =
-  "applied" | "changed by a colleague" | "not allowed" | "deleted";
+  "applied" | "changed by a colleague" | "not allowed" | "deleted" | "failed";
 
 const SHOWN_AT = "2026-12-22T14:12:00Z";
 const CHANGED_AT = "2026-12-23T08:01:12.345678Z";
@@ -33,10 +37,22 @@ const huddleTicket = ({ title, state }: Shown, index: number) => ({
 
 type HuddleTicket = ReturnType<typeof huddleTicket>;
 
+type Command = Readonly<{ ticket: HuddleTicket; stateAfter: TicketState }>;
+
+const STATES_AFTER = {
+  "take-on": () => "taken_on",
+  resolve: () => "resolved",
+  "effectiveness-verification": (outcome) =>
+    outcome === "verified" ? "closed" : "taken_on",
+} as const satisfies Record<string, (outcome: unknown) => TicketState>;
+
+const isCommand = (name: string): name is keyof typeof STATES_AFTER =>
+  name in STATES_AFTER;
+
 const ANSWERS = {
-  applied: (ticket) =>
-    json({ ...ticket, state: "taken_on", owner_id: 1, updated_at: CHANGED_AT }),
-  "changed by a colleague": (ticket) =>
+  applied: ({ ticket, stateAfter }) =>
+    json({ ...ticket, state: stateAfter, owner_id: 1, updated_at: CHANGED_AT }),
+  "changed by a colleague": ({ ticket }) =>
     json(
       {
         status: 412,
@@ -56,10 +72,19 @@ const ANSWERS = {
       { status: 409, title: "Not allowed", detail: "The ticket is closed." },
       409,
     ),
-  deleted: (ticket) => json({ id: ticket.id, deleted_at: CHANGED_AT }, 410),
-} as const satisfies Record<V2Answer, (ticket: HuddleTicket) => Response>;
+  deleted: ({ ticket }) => json({ id: ticket.id, deleted_at: CHANGED_AT }, 410),
+  failed: () =>
+    json({ status: 503, title: "Unavailable", detail: "v2 is down." }, 503),
+} as const satisfies Record<V2Answer, (command: Command) => Response>;
 
-const COMMAND_PATH = /^\/v2\/tickets\/(\d+)\/[a-z-]+$/;
+const COMMAND_PATH = /^\/v2\/tickets\/(\d+)\/([a-z-]+)$/;
+
+const Posted = z.object({ outcome: z.string().optional() });
+
+const outcomePosted = (init?: RequestInit) =>
+  typeof init?.body === "string"
+    ? Posted.parse(JSON.parse(init.body)).outcome
+    : undefined;
 
 export const createSystemUnderTest = () => {
   let shown: ReadonlyArray<HuddleTicket> = [
@@ -95,12 +120,13 @@ export const createSystemUnderTest = () => {
           }),
         );
     }
-    const [, id] = input.pathname.match(COMMAND_PATH) ?? [];
+    const [, id, command = ""] = input.pathname.match(COMMAND_PATH) ?? [];
     const ticket = shown.find((each) => String(each.id) === id);
-    if (!ticket) return Promise.resolve(json({}, 404));
+    if (!ticket || !isCommand(command)) return Promise.resolve(json({}, 404));
     versionsSent.push(new Headers(init?.headers).get("If-Match"));
     if (!commandsAnswered) return notAnsweredYet();
-    return Promise.resolve(ANSWERS[answer](ticket));
+    const stateAfter = STATES_AFTER[command](outcomePosted(init));
+    return Promise.resolve(ANSWERS[answer]({ ticket, stateAfter }));
   });
   let app: VueWrapper | undefined;
 
@@ -202,8 +228,18 @@ export const createSystemUnderTest = () => {
         .map((button) => button.text()),
     emptyStateOf: (group: HuddleGroup) =>
       opened().get(`#huddle-${group} .huddle__empty`).text(),
-    noticeOn: (title: string) =>
-      ticketTitled(title).get('[role="status"]').text(),
+    stateShownOn: (title: string) =>
+      ticketTitled(title).get(".status-pill").text(),
+    noticeOn: (title: string): string | undefined => {
+      const notice = ticketTitled(title).find('[role="status"]');
+      return notice.exists() ? notice.text() : undefined;
+    },
+    toasts: () => toastsShown(opened()),
+    toastsAnnounced: () => toastsAnnounced(opened()),
+    dismissTheToast: async () => {
+      await dismissTheFirstToast(opened());
+      await settle();
+    },
     versionsSent: (): ReadonlyArray<string | null> => versionsSent,
     versionShown: `"${SHOWN_AT}"`,
     [Symbol.dispose]: () => {

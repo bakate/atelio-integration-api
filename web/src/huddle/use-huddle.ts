@@ -58,18 +58,23 @@ export const useHuddle = () => {
     }
   };
 
-  const act = async (ticket: HuddleTicket, action: TicketAction) => {
-    if (acting.value.has(ticket.id)) return;
+  const act = async (
+    ticket: HuddleTicket,
+    action: TicketAction,
+  ): Promise<ActionNotice | undefined> => {
+    if (acting.value.has(ticket.id)) return undefined;
     acting.value = new Set(acting.value).add(ticket.id);
     const result = await actOnTicket(ticket, action);
     acting.value = new Set([...acting.value].filter((id) => id !== ticket.id));
-    notices.value = new Map(notices.value).set(ticket.id, noticeOf(result));
+    const notice = noticeOf(result);
+    notices.value = new Map(notices.value).set(ticket.id, notice);
     if ("ticket" in result && reading.value?.outcome === "read") {
       reading.value = {
         outcome: "read",
         huddle: showNewVersion(reading.value.huddle, result.ticket),
       };
     }
+    return notice;
   };
 
   const ticketView = (ticket: HuddleTicket): TicketView => {

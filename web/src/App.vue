@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
+import ToastStack from "./design/ToastStack.vue";
 import { actingMember } from "./entry-point/v2.ts";
 import MemberHeader from "./members/MemberHeader.vue";
 import MemberPicker from "./members/MemberPicker.vue";
@@ -34,6 +35,7 @@ const memberInHeader = computed(() =>
         :member="actingMember"
       />
     </OpeningStatus>
+    <ToastStack />
   </main>
 </template>
 

@@ -1,10 +1,12 @@
 import { type DOMWrapper, mount, type VueWrapper } from "@vue/test-utils";
 import { vi } from "vitest";
+import { nextTick } from "vue";
 import {
   type Member,
   type MemberAsSent,
   PERMISSIONS,
 } from "../src/entry-point/v2.ts";
+import { TOAST_HOTKEY } from "../src/design/toasts.ts";
 import { i18n } from "../src/i18n.ts";
 import { SCREEN_NAMES, type Screen } from "../src/shop-floor/screens.ts";
 
@@ -96,4 +98,44 @@ export const chooseTab = async (app: VueWrapper, screen: Screen) => {
   if (!tab) throw new Error(`The app offers no ${tabNameOf(screen)} tab.`);
   // reka-ui chooses a tab when the mouse button goes down, not on click.
   await tab.trigger("mousedown");
+};
+
+const TOASTS_REGION = i18n.global.t("toasts.viewport", {
+  hotkey: TOAST_HOTKEY,
+});
+
+const toastRegion = (app: VueWrapper) => {
+  const region = app
+    .findAll('[role="region"]')
+    .find((each) => each.attributes("aria-label") === TOASTS_REGION);
+  if (!region) throw new Error("The app shows no toast region.");
+  return region;
+};
+
+export const toastsShown = (app: VueWrapper): ReadonlyArray<string> =>
+  toastRegion(app)
+    .findAll("li")
+    .map((toast) => toast.text());
+
+export const dismissTheFirstToast = async (app: VueWrapper) => {
+  await toastRegion(app)
+    .get(`button[aria-label="${i18n.global.t("toasts.dismiss")}"]`)
+    .trigger("click");
+};
+
+const nextFrame = () =>
+  new Promise((resolve) => requestAnimationFrame(resolve));
+
+// reka-ui fills its live region two frames after a toast opens, after the label every toast shares.
+export const toastsAnnounced = async (
+  app: VueWrapper,
+): Promise<ReadonlyArray<string>> => {
+  await nextFrame();
+  await nextFrame();
+  await nextTick();
+  return app
+    .findAll('[aria-live="assertive"]')
+    .map((live) =>
+      live.text().replace(i18n.global.t("toasts.label"), "").trim(),
+    );
 };

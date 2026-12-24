@@ -178,21 +178,6 @@ const settleQueued = (queued: QueuedReport, sending: Sending): QueuedReport => {
     : { report: queued.report, state: QUEUED_STATE_AFTER[sending.outcome] };
 };
 
-const noticeAfter = (
-  notice: DraftNotice | undefined,
-  settled: QueuedReport | undefined,
-): DraftNotice | undefined => {
-  if (
-    notice?.state !== "waiting" ||
-    settled?.report.idempotencyKey !== notice.report.idempotencyKey
-  ) {
-    return notice;
-  }
-  if (settled.state === "recorded")
-    return { state: "recorded", report: notice.report };
-  return settled.state === "refused" ? undefined : notice;
-};
-
 export const settleReport = (
   reporting: Reporting,
   { idempotencyKey, sending }: Answer,
@@ -209,16 +194,49 @@ export const settleReport = (
   const settledQueue = queue.map((queued) =>
     isReport(queued, idempotencyKey) ? settleQueued(queued, sending) : queued,
   );
-  const settled = settledQueue.find((queued) =>
-    isReport(queued, idempotencyKey),
-  );
-  const settledNotice = noticeAfter(notice, settled);
-  return withRefusedAsDraft({
-    draft: reporting.draft,
-    ...(settledNotice ? { notice: settledNotice } : {}),
-    queue: settledQueue,
-  });
+  return withRefusedAsDraft({ ...reporting, queue: settledQueue });
 };
 
 export const secondsBeforeReplay = (failedReplays: number): number =>
   Math.min(2 ** Math.max(failedReplays - 1, 0), REPLAY_SECONDS_AT_MOST);
+
+/** What the operator is told of a report once v2 has answered it or the network has failed it. */
+export type SendOutcome = Readonly<{
+  state: "recorded" | "waiting";
+  report: Report;
+}>;
+
+type StateBefore = QueuedReport["state"] | "sent from the form";
+
+const statesBefore = ({
+  notice,
+  queue,
+}: Reporting): ReadonlyMap<string, StateBefore> => {
+  const states = new Map<string, StateBefore>(
+    queue.map(({ report, state }) => [report.idempotencyKey, state]),
+  );
+  if (notice?.state === "sending") {
+    states.set(notice.report.idempotencyKey, "sent from the form");
+  }
+  return states;
+};
+
+// A report is told waiting once, when the form's send fails, never again each time a replay fails.
+const isNewOutcome = (
+  state: QueuedReport["state"],
+  before: StateBefore | undefined,
+): state is SendOutcome["state"] =>
+  (state === "recorded" && before !== undefined && before !== "recorded") ||
+  (state === "waiting" && before === "sent from the form");
+
+export const outcomesBetween = (
+  before: Reporting,
+  after: Reporting,
+): ReadonlyArray<SendOutcome> => {
+  const states = statesBefore(before);
+  return after.queue.flatMap(({ report, state }) =>
+    isNewOutcome(state, states.get(report.idempotencyKey))
+      ? [{ state, report }]
+      : [],
+  );
+};
