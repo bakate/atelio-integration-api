@@ -9,16 +9,16 @@ const STATUS_MESSAGES = {
   connecting: "opening.connecting",
   "waking up": "opening.wakingUp",
   "longer than usual": "opening.longerThanUsual",
-  ready: "opening.ready",
   failed: "opening.failed",
-} as const satisfies Record<OpeningView["shown"], string>;
+} as const satisfies Record<Exclude<OpeningView["shown"], "ready">, string>;
 
 const { t } = useI18n();
 const { view, retry } = useOpening();
 </script>
 
 <template>
-  <section class="opening" :data-shown="view.shown">
+  <slot v-if="view.shown === 'ready'" />
+  <section v-else class="opening" :data-shown="view.shown">
     <p role="status" class="opening__status">
       {{ t(STATUS_MESSAGES[view.shown]) }}
     </p>
@@ -42,7 +42,6 @@ const { view, retry } = useOpening();
       t("opening.retry")
     }}</AppButton>
   </section>
-  <slot v-if="view.shown === 'ready'" />
 </template>
 
 <style scoped>
@@ -57,10 +56,6 @@ const { view, retry } = useOpening();
 .opening__status {
   margin: 0;
   font-weight: var(--font-weight-strong);
-}
-
-.opening[data-shown="ready"] .opening__status {
-  color: var(--colour-ready);
 }
 
 .opening[data-shown="failed"] .opening__status {

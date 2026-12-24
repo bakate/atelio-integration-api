@@ -2,6 +2,7 @@ import { computed, onMounted, ref } from "vue";
 import {
   actingMember,
   type Member,
+  type Opening,
   openDemoSession,
 } from "../entry-point/v2.ts";
 import { type Listing, listMembersToPick } from "./members-to-pick.ts";
@@ -16,13 +17,14 @@ export const useMemberPicker = () => {
     listing.value = await listMembersToPick();
   };
 
-  const pick = async ({ id }: Member) => {
+  const pick = async ({ id }: Member): Promise<Opening> => {
     openingFor.value = id;
     failed.value = false;
-    const { outcome } = await openDemoSession(id);
-    if (outcome === "overtaken") return;
+    const opening = await openDemoSession(id);
+    if (opening.outcome === "overtaken") return opening;
     openingFor.value = undefined;
-    failed.value = outcome === "failed";
+    failed.value = opening.outcome === "failed";
+    return opening;
   };
 
   onMounted(list);

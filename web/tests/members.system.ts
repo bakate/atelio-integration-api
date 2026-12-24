@@ -1,6 +1,9 @@
 import { mount, type VueWrapper } from "@vue/test-utils";
 import { vi } from "vitest";
 import { z } from "zod";
+import { i18n } from "../src/i18n.ts";
+import en from "../src/locales/en.json" with { type: "json" };
+import { ROLE_NAMES } from "../src/members/member-description.ts";
 
 const TEAM_LEAD = {
   id: 1,
@@ -24,6 +27,11 @@ const PICKED = {
   "team lead": TEAM_LEAD,
   operator: OPERATOR,
 } as const satisfies Record<Picked, (typeof MEMBERS)[number]>;
+
+const { t } = i18n.global;
+
+const describe = ({ name, role, branch }: (typeof MEMBERS)[number]) =>
+  t("members.member", { name, role: t(ROLE_NAMES[role]), branch: branch.name });
 
 const DemoSessionRequest = z.object({ member_id: z.number() });
 
@@ -91,7 +99,26 @@ export const createSystemUnderTest = () => {
       await pick(second);
       await vi.runAllTimersAsync();
     },
-    actingMember: () => opened().get('[aria-live="polite"]:last-child').text(),
+    pick: async (picked: Picked) => {
+      await pick(picked);
+      await vi.runAllTimersAsync();
+    },
+    change: async () => {
+      await opened()
+        .findAll("header button")
+        .find((button) => button.text() === en.members.change)
+        ?.trigger("click");
+      await vi.runAllTimersAsync();
+    },
+    header: () => opened().find("header").text(),
+    membersListed: () =>
+      opened()
+        .findAll("li button")
+        .map((button) => button.text()),
+    screen: () => opened().text(),
+    actingAs: (picked: Picked) =>
+      t("members.acting", { member: describe(PICKED[picked]) }),
+    synthetic: () => en.members.synthetic,
     nameOf: (picked: Picked) => PICKED[picked].name,
     [Symbol.dispose]: () => {
       app?.unmount();

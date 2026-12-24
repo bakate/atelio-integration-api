@@ -100,6 +100,7 @@ export const createSystemUnderTest = (page: Page) => {
     problems: () => report.getByRole("alert"),
     sending: () => report.locator('[aria-live="polite"]'),
     newTicketsOfTheHuddleTitled: async (title: string) => {
+      await page.getByRole("button", { name: en.members.change }).click();
       await picker
         .getByRole("button", { name: en.members.roles.teamLead })
         .click();

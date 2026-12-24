@@ -126,6 +126,10 @@ export const sendDraft = (reporting: Reporting): DraftSent => {
   };
 };
 
+export const reportsWithoutAnswer = ({ queue }: Reporting): number =>
+  queue.filter(({ state }) => state === "waiting" || state === "sending")
+    .length;
+
 export const reportsToReplay = ({ queue }: Reporting): ReadonlyArray<Report> =>
   queue.filter(({ state }) => state === "waiting").map(({ report }) => report);
 

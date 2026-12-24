@@ -2,14 +2,14 @@ import { expect, test } from "@playwright/test";
 import en from "../src/locales/en.json" with { type: "json" };
 import { createSystemUnderTest } from "./opening.system.ts";
 
-test("Given the entry point, when a visitor opens the app, then it says the shop floor is ready, with no accessibility violation", async ({
+test("Given the entry point, when a visitor opens the app, then the network indicator says online, with no accessibility violation", async ({
   page,
 }) => {
   const system = createSystemUnderTest(page);
 
   await system.openTheApp();
 
-  await expect(system.status()).toHaveText(en.opening.ready);
+  await expect(system.status()).toHaveText(en.network.online);
   expect(await system.findAccessibilityViolations()).toEqual([]);
 });
 

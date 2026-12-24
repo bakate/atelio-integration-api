@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import en from "../src/locales/en.json" with { type: "json" };
 
 const [ACTING_BEFORE, ACTING_AFTER] = en.members.acting.split("{member}");
@@ -13,8 +13,19 @@ export const createSystemUnderTest = (page: Page) => {
     .getByRole("listitem")
     .getByRole("button");
 
+  const change = page.getByRole("button", { name: en.members.change });
+
   const namesOf = async (buttons: typeof members) =>
     (await buttons.allTextContents()).map((name) => name.trim());
+
+  const changeMember = async () => {
+    await change.click();
+    await members.first().waitFor();
+  };
+
+  const listTheMembers = async () => {
+    if (await change.isVisible()) await changeMember();
+  };
 
   return {
     givenMembersThatCannotBeListed: () =>
@@ -23,14 +34,22 @@ export const createSystemUnderTest = (page: Page) => {
       page.route("**/v2/demo-sessions", (route) => route.abort()),
     openTheApp: () => page.goto("/"),
     pick: async (index: number): Promise<string> => {
+      await listTheMembers();
       const member = members.nth(index);
       const name = (await member.textContent())?.trim();
       if (!name) throw new Error(`No member to pick at ${index}.`);
       await member.click();
+      await expect(
+        change.or(page.getByText(en.members.pickingFailed)),
+      ).toBeVisible();
       return name;
     },
-    pickedMembers: () =>
-      namesOf(members.and(page.locator('[aria-pressed="true"]'))),
+    change: changeMember,
+    membersListed: () => members.count(),
+    pickedMembers: async () => {
+      await listTheMembers();
+      return namesOf(members.and(page.locator('[aria-pressed="true"]')));
+    },
     acting: () => page.getByText(ACTING_BEFORE ?? ""),
     notice: () => page.getByText(en.members.synthetic),
     message: (text: string) => page.getByText(text),

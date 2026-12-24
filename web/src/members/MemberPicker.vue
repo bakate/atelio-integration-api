@@ -1,20 +1,21 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
 import AppButton from "../design/AppButton.vue";
-import type { Member, Role } from "../entry-point/v2.ts";
+import type { Member } from "../entry-point/v2.ts";
+import { useMemberDescription } from "./member-description.ts";
 import { useMemberPicker } from "./use-member-picker.ts";
 
-const ROLE_NAMES = {
-  operator: "members.roles.operator",
-  team_lead: "members.roles.teamLead",
-} as const satisfies Record<Role, string>;
+const emit = defineEmits<{ picked: [] }>();
 
 const { t } = useI18n();
+const describe = useMemberDescription();
 const { listing, actingMember, failed, pickedId, list, pick } =
   useMemberPicker();
 
-const describe = ({ name, role, branch }: Member) =>
-  t("members.member", { name, role: t(ROLE_NAMES[role]), branch: branch.name });
+const pickAndCollapse = async (member: Member) => {
+  const { outcome } = await pick(member);
+  if (outcome === "opened") emit("picked");
+};
 </script>
 
 <template>
@@ -35,7 +36,7 @@ const describe = ({ name, role, branch }: Member) =>
         <AppButton
           :aria-pressed="member.id === pickedId"
           class="member-picker__member"
-          @click="pick(member)"
+          @click="pickAndCollapse(member)"
         >
           {{ describe(member) }}
         </AppButton>
