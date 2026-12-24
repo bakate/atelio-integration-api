@@ -1,6 +1,12 @@
-import { mount, type VueWrapper } from "@vue/test-utils";
+import { type DOMWrapper, mount, type VueWrapper } from "@vue/test-utils";
 import { vi } from "vitest";
-import type { Member } from "../src/entry-point/v2.ts";
+import {
+  type Member,
+  type MemberAsSent,
+  PERMISSIONS,
+} from "../src/entry-point/v2.ts";
+import { i18n } from "../src/i18n.ts";
+import { SCREEN_NAMES, type Screen } from "../src/shop-floor/screens.ts";
 
 export const OPERATOR: Member = {
   id: 2,
@@ -14,7 +20,7 @@ export const TEAM_LEAD: Member = {
   id: 1,
   name: "Robin Martin",
   role: "team_lead",
-  permissions: ["tickets:read", "huddles:run"],
+  permissions: PERMISSIONS,
   branch: { node_id: 58, name: "Packaging" },
 };
 
@@ -23,7 +29,7 @@ export const json = (body: unknown, status = 200) =>
 
 type AnswerOtherCalls = (input: URL, init?: RequestInit) => Promise<Response>;
 
-const OPENING_ANSWERS = new Map<string, (member: Member) => Response>([
+const OPENING_ANSWERS = new Map<string, (member: MemberAsSent) => Response>([
   ["/v2/members", (member) => json({ data: [member] })],
   ["/v2/demo-sessions", (member) => json({ token: String(member.id) })],
   ["/v2/me", (member) => json(member)],
@@ -32,7 +38,7 @@ const OPENING_ANSWERS = new Map<string, (member: Member) => Response>([
 export type V2Call = Readonly<{ url: URL; headers: Headers }>;
 
 const openTheAppAs = async (
-  member: Member,
+  member: MemberAsSent,
   settle: () => Promise<unknown>,
 ): Promise<VueWrapper> => {
   // A new app, so that no session is left from another scenario.
@@ -56,7 +62,7 @@ const openTheAppAs = async (
 };
 
 export const stubV2As = (
-  member: Member,
+  member: MemberAsSent,
   answerOtherCalls: AnswerOtherCalls,
 ) => {
   const v2 = vi.fn((input: URL, init?: RequestInit) => {
@@ -75,4 +81,17 @@ export const stubV2As = (
         headers: new Headers(init?.headers),
       })),
   };
+};
+
+export const tabNameOf = (screen: Screen): string =>
+  i18n.global.t(SCREEN_NAMES[screen]);
+
+export const tabsOn = (app: VueWrapper): ReadonlyArray<DOMWrapper<Element>> =>
+  app.findAll('[role="tab"]');
+
+export const chooseTab = async (app: VueWrapper, screen: Screen) => {
+  const tab = tabsOn(app).find((each) => each.text() === tabNameOf(screen));
+  if (!tab) throw new Error(`The app offers no ${tabNameOf(screen)} tab.`);
+  // reka-ui chooses a tab when the mouse button goes down, not on click.
+  await tab.trigger("mousedown");
 };

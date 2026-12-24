@@ -37,8 +37,11 @@
 
   /* WCAG 2.5.5: 44 px, enough for a gloved finger. */
   --touch-target: 2.75rem;
+  --touch-target-primary: 3.5rem;
   --radius: 0.5rem;
   --focus-ring: 3px solid var(--colour-focus);
+  --elevation-bar:
+    0 -1px 0 var(--colour-track), 0 -4px 12px rgb(27 31 36 / 12%);
 }
 
 [data-tone="neutral"] {
@@ -75,6 +78,11 @@
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+html {
+  /* WCAG 2.4.11: a control focused by the keyboard is never hidden under the bottom bar. */
+  scroll-padding-block-end: calc(var(--touch-target-primary) + var(--space-6));
 }
 
 body {

@@ -61,6 +61,7 @@ export const createSystemUnderTest = ({ page, browser }: Fixtures) => {
         .getByRole("button", { name: en.members.roles.teamLead });
       pickedTeamLead = nameOf((await teamLead.textContent()) ?? "");
       await teamLead.click();
+      await page.getByRole("tab", { name: en.app.tabs.huddle }).click();
       await huddle.getByRole("listitem").first().waitFor();
     },
     openTheAppAsAnOperator: async () => {

@@ -29,23 +29,48 @@ export const createSystemUnderTest = (page: Page) => {
   const queued = (title: string) =>
     sentFromTheDevice.getByRole("listitem").filter({ hasText: title });
 
+  const tab = (name: string) => page.getByRole("tab", { name });
+
   const pick = async (role: string) => {
     const member = picker.getByRole("button", { name: role }).first();
     const description = (await member.textContent())?.trim() ?? "";
     await member.click();
-    await line.waitFor();
     return description.split(`${role}${BEFORE_BRANCH}`)[1];
+  };
+
+  const pickTheOperator = async () => {
+    const ownLine = await pick(en.members.roles.operator);
+    await line.waitFor();
+    return ownLine;
   };
 
   return {
     openTheAppAsAnOperator: async (): Promise<string | undefined> => {
       await page.goto("/");
-      return pick(en.members.roles.operator);
+      return pickTheOperator();
     },
     openTheAppAsTheTeamLead: async (): Promise<void> => {
       await page.goto("/");
       await pick(en.members.roles.teamLead);
+      await tab(en.app.tabs.report).click();
+      await line.waitFor();
     },
+    openTheAppAsTheTeamLeadOnTheHuddleTab: async (): Promise<void> => {
+      await page.goto("/");
+      await pick(en.members.roles.teamLead);
+      await huddle.waitFor();
+    },
+    reachTheTabsAndMoveToTheNextWithTheKeyboard: async () => {
+      const huddleTab = tab(en.app.tabs.huddle).and(page.locator(":focus"));
+      for (let press = 0; press < 20; press++) {
+        await page.keyboard.press("Tab");
+        if ((await huddleTab.count()) > 0) break;
+      }
+      await page.keyboard.press("ArrowRight");
+    },
+    tabSelected: () => page.getByRole("tab", { selected: true }),
+    report: () => report,
+    huddle: () => huddle,
     lineChosen: async () =>
       (await line.locator("option:checked").textContent())?.trim(),
     linesToChoose: async () =>
@@ -71,7 +96,7 @@ export const createSystemUnderTest = (page: Page) => {
     },
     reloadAndPickTheSameOperator: async () => {
       await page.reload();
-      await pick(en.members.roles.operator);
+      await pickTheOperator();
     },
     stateOfTheReportSent: async (title: string) =>
       (await queued(title).textContent())?.replace(title, "").trim(),
@@ -104,6 +129,7 @@ export const createSystemUnderTest = (page: Page) => {
       await picker
         .getByRole("button", { name: en.members.roles.teamLead })
         .click();
+      await tab(en.app.tabs.huddle).click();
       const newGroup = huddle.getByRole("region", {
         name: en.huddle.groups.new,
       });

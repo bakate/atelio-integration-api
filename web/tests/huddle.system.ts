@@ -1,7 +1,8 @@
 import type { DOMWrapper, VueWrapper } from "@vue/test-utils";
 import { vi } from "vitest";
 import type { HuddleGroup, TicketState } from "../src/huddle/current-huddle.ts";
-import { json, stubV2As, TEAM_LEAD } from "./app-as-member.ts";
+import type { Screen } from "../src/shop-floor/screens.ts";
+import { chooseTab, json, stubV2As, TEAM_LEAD } from "./app-as-member.ts";
 
 type Shown = Readonly<{ title: string; state: TicketState }>;
 
@@ -101,6 +102,11 @@ export const createSystemUnderTest = () => {
     return found;
   };
 
+  const visit = async (screen: Screen) => {
+    await chooseTab(opened(), screen);
+    await settle();
+  };
+
   return {
     givenTheHuddleShows: (...tickets: ReadonlyArray<Shown>) => {
       shown = tickets.map(huddleTicket);
@@ -118,6 +124,10 @@ export const createSystemUnderTest = () => {
       if (!button) throw new Error(`${title} offers no ${action}.`);
       await button.trigger("click");
       await settle();
+    },
+    visitTheReportTabAndComeBack: async () => {
+      await visit("report");
+      await visit("huddle");
     },
     actionsOfferedOn: (title: string) =>
       ticketTitled(title)

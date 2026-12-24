@@ -1,6 +1,11 @@
 {
   "app": {
-    "title": "Atelio shop floor"
+    "title": "Atelio shop floor",
+    "tabs": {
+      "label": "Screens",
+      "huddle": "Huddle",
+      "report": "Report"
+    }
   },
   "opening": {
     "connecting": "Opening the shop floor…",
