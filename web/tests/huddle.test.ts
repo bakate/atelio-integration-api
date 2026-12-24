@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { HUDDLE_GROUPS } from "../src/huddle/current-huddle.ts";
 import en from "../src/locales/en.json" with { type: "json" };
 import { createSystemUnderTest } from "./huddle.system.ts";
 
@@ -99,4 +100,48 @@ test("Given a ticket the team lead took on, when they visit the report tab and c
     sayingTheTicketIs(notices.applied, statesInSentence.takenOn),
   );
   expect(system.actionsOfferedOn(TITLE)).toEqual([actions.resolve]);
+});
+
+test("Given v2 that has not read the huddle yet, when the team lead opens it, then it shows as skeleton tiles and ticket cards and the reading is still announced in words", async () => {
+  using system = createSystemUnderTest();
+  system.givenV2HasNotReadTheHuddleYet();
+
+  await system.givenTheHuddleOpened();
+
+  expect(system.skeletonTiles()).toBe(HUDDLE_GROUPS.length);
+  expect(system.skeletonTicketCards()).toBeGreaterThan(0);
+  expect(system.loadingAnnounced()).toBe(en.huddle.reading);
+});
+
+test("Given v2 that has not answered yet, when the team lead takes a ticket on with a double tap, then its button shows a spinner, cannot be pressed, and v2 receives the command once", async () => {
+  using system = createSystemUnderTest();
+  system.givenV2HasNotAnsweredYet();
+  await system.givenTheHuddleOpened();
+
+  await system.actWithADoubleTap(TITLE, actions.takeOn);
+
+  expect(system.actionShownBusy(TITLE, actions.takeOn)).toBe(true);
+  expect(system.versionsSent()).toHaveLength(1);
+});
+
+test("Given v2 that has not answered yet, when the team lead ends the huddle with a double tap, then End the huddle shows a spinner, cannot be pressed, and v2 receives the ending once", async () => {
+  using system = createSystemUnderTest();
+  system.givenV2HasNotAnsweredYet();
+  await system.givenTheHuddleOpened();
+
+  await system.endWithADoubleTap();
+
+  expect(system.endShownBusy()).toBe(true);
+  expect(system.endingsSent()).toBe(1);
+});
+
+test("Given v2 that fails to end the huddle, when the team lead ends it, then End the huddle no longer shows a spinner and says the huddle could not be ended", async () => {
+  using system = createSystemUnderTest();
+  system.givenV2FailsToEndTheHuddle();
+  await system.givenTheHuddleOpened();
+
+  await system.end();
+
+  expect(system.endShownBusy()).toBe(false);
+  expect(system.endingNotice()).toBe(en.huddle.endingFailed);
 });

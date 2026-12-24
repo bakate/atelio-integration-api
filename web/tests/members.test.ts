@@ -44,3 +44,13 @@ test("Given a visitor who chose Change, when they pick an operator, then the scr
   expect(system.header()).toContain(system.actingAs("operator"));
   expect(system.membersListed()).toEqual([]);
 });
+
+test("Given v2 that has not listed the members yet, when a visitor opens the app, then the members show as skeletons and the listing is still announced in words", async () => {
+  using system = createSystemUnderTest();
+  system.givenV2HasNotListedTheMembersYet();
+
+  await system.givenTheAppOpened();
+
+  expect(system.skeletonMembers()).toBeGreaterThan(0);
+  expect(system.loadingAnnounced()).toBe(system.listingMembers());
+});

@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
 import AppButton from "../design/AppButton.vue";
+import LoadingShape from "../design/LoadingShape.vue";
+import SkeletonBlock from "../design/SkeletonBlock.vue";
 import type { Member } from "../entry-point/v2.ts";
 import { useMemberDescription } from "./member-description.ts";
 import { useMemberPicker } from "./use-member-picker.ts";
 
 const emit = defineEmits<{ picked: [] }>();
+
+const SKELETON_MEMBERS = 3;
 
 const { t } = useI18n();
 const describe = useMemberDescription();
@@ -24,9 +28,16 @@ const pickAndCollapse = async (member: Member) => {
       {{ t("members.title") }}
     </h2>
     <p class="member-picker__notice">{{ t("members.synthetic") }}</p>
-    <p v-if="!listing" aria-live="polite">
-      {{ t("members.listing") }}
-    </p>
+    <LoadingShape v-if="!listing" :sentence="t('members.listing')">
+      <div class="member-picker__members">
+        <SkeletonBlock
+          v-for="skeleton in SKELETON_MEMBERS"
+          :key="skeleton"
+          class="member-picker__skeleton-member"
+          data-shape="member"
+        />
+      </div>
+    </LoadingShape>
     <template v-else-if="listing.outcome === 'failed'">
       <p class="member-picker__failed">{{ t("members.listingFailed") }}</p>
       <AppButton @click="list">{{ t("members.retry") }}</AppButton>
@@ -80,6 +91,10 @@ const pickAndCollapse = async (member: Member) => {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.member-picker__skeleton-member {
+  block-size: var(--touch-target);
 }
 
 .member-picker :deep(.member-picker__member) {

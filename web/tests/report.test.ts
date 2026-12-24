@@ -172,3 +172,13 @@ test("Given the app built without Sentry or Honeycomb, when the operator reports
   expect(system.tracedCalls()).toEqual([]);
   expect(system.originsCalled()).toEqual([system.entryPointOrigin()]);
 });
+
+test("Given v2 that has not listed the lines yet, when the operator opens the report form, then its line field shows as a skeleton and the listing is still announced in words", async () => {
+  using system = createSystemUnderTest();
+  system.givenV2HasNotListedTheLinesYet();
+
+  await system.givenTheOperatorActing();
+
+  expect(system.skeletonLineField()).toBe(1);
+  expect(system.loadingAnnounced()).toBe(system.listingLines());
+});

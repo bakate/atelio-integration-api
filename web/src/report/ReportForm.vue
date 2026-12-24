@@ -2,6 +2,8 @@
 import { Check, CircleX, CloudOff, type LucideIcon, Send } from "@lucide/vue";
 import { useI18n } from "vue-i18n";
 import AppButton from "../design/AppButton.vue";
+import LoadingShape from "../design/LoadingShape.vue";
+import SkeletonBlock from "../design/SkeletonBlock.vue";
 import StatusPill from "../design/StatusPill.vue";
 import type { Tone } from "../design/tones.ts";
 import { CATEGORIES, categoryColour } from "../shop-floor/categories.ts";
@@ -87,7 +89,22 @@ const describeNotice = (notice: DraftNotice) => {
     <h2 id="report-heading" class="report__heading">
       {{ t("report.heading") }}
     </h2>
-    <p v-if="!lines" aria-live="polite">{{ t("report.listingLines") }}</p>
+    <LoadingShape v-if="!lines" :sentence="t('report.listingLines')">
+      <div class="report__form">
+        <SkeletonBlock class="report__skeleton-label" />
+        <SkeletonBlock class="report__skeleton-input" data-shape="line" />
+        <div class="report__categories">
+          <SkeletonBlock
+            v-for="option in CATEGORIES"
+            :key="option"
+            class="report__skeleton-category"
+          />
+        </div>
+        <SkeletonBlock class="report__skeleton-input" />
+        <SkeletonBlock class="report__skeleton-description" />
+        <SkeletonBlock class="report__skeleton-send" />
+      </div>
+    </LoadingShape>
     <template v-else-if="lines.outcome === 'failed'">
       <p class="report__failed">{{ t("report.listingLinesFailed") }}</p>
       <AppButton @click="list">{{ t("report.retry") }}</AppButton>
@@ -314,6 +331,27 @@ const describeNotice = (notice: DraftNotice) => {
 .report__queued-title {
   font-weight: var(--font-weight-strong);
   overflow-wrap: anywhere;
+}
+
+.report__skeleton-label {
+  inline-size: 6rem;
+}
+
+.report__skeleton-input {
+  block-size: var(--touch-target);
+}
+
+.report__skeleton-category {
+  block-size: calc(var(--touch-target) * 1.5);
+}
+
+.report__skeleton-description {
+  block-size: 7.5rem;
+}
+
+.report__skeleton-send {
+  inline-size: 11rem;
+  block-size: var(--touch-target);
 }
 
 .report :deep(.report__send) {

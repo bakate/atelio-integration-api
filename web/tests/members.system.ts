@@ -5,7 +5,7 @@ import { i18n } from "../src/i18n.ts";
 import en from "../src/locales/en.json" with { type: "json" };
 import type { Member } from "../src/entry-point/v2.ts";
 import { ROLE_NAMES } from "../src/members/member-description.ts";
-import { json, OPERATOR, TEAM_LEAD } from "./app-as-member.ts";
+import { json, notAnsweredYet, OPERATOR, TEAM_LEAD } from "./app-as-member.ts";
 
 const MEMBERS = [TEAM_LEAD, OPERATOR];
 
@@ -31,11 +31,14 @@ const answerAfter = (seconds: number, answer: () => Response) =>
 export const createSystemUnderTest = () => {
   vi.useFakeTimers();
   const secondsToOpen = new Map<number, number>();
+  let membersListed = true;
   const fakeEntryPoint = (input: URL, init?: RequestInit) => {
     const authorization = new Headers(init?.headers).get("Authorization");
     switch (input.pathname) {
       case "/v2/members":
-        return Promise.resolve(json({ data: MEMBERS }));
+        return membersListed
+          ? Promise.resolve(json({ data: MEMBERS }))
+          : notAnsweredYet();
       case "/v2/demo-sessions": {
         const { member_id } = DemoSessionRequest.parse(
           JSON.parse(String(init?.body)),
@@ -70,6 +73,9 @@ export const createSystemUnderTest = () => {
     givenOpeningASessionTakes: (picked: Picked, seconds: number) => {
       secondsToOpen.set(PICKED[picked].id, seconds);
     },
+    givenV2HasNotListedTheMembersYet: () => {
+      membersListed = false;
+    },
     givenTheAppOpened: async () => {
       // A new app, so that no session is left from another scenario.
       vi.resetModules();
@@ -102,9 +108,15 @@ export const createSystemUnderTest = () => {
         .findAll("li button")
         .map((button) => button.text()),
     screen: () => opened().text(),
+    skeletonMembers: () => opened().findAll('[data-shape="member"]').length,
+    loadingAnnounced: () =>
+      opened()
+        .get('[aria-labelledby="member-picker-title"] [data-loading-sentence]')
+        .text(),
     actingAs: (picked: Picked) =>
       t("members.acting", { member: describe(PICKED[picked]) }),
     synthetic: () => en.members.synthetic,
+    listingMembers: () => en.members.listing,
     nameOf: (picked: Picked) => PICKED[picked].name,
     [Symbol.dispose]: () => {
       app?.unmount();
