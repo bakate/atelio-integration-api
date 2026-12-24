@@ -4,9 +4,11 @@ import {
   CircleCheckBig,
   CircleDot,
   CirclePlus,
+  CircleCheck,
   ClipboardCheck,
   Hand,
   Hourglass,
+  LayoutList,
   type LucideIcon,
   RotateCcw,
   SearchCheck,
@@ -15,6 +17,7 @@ import {
   UserCheck,
   Wrench,
 } from "@lucide/vue";
+import { nextTick } from "vue";
 import { useI18n } from "vue-i18n";
 import AppButton from "../design/AppButton.vue";
 import LoadingShape from "../design/LoadingShape.vue";
@@ -31,7 +34,12 @@ import {
   type TicketState,
 } from "./current-huddle.ts";
 import type { TicketAction } from "./ticket-actions.ts";
-import { type ActionNotice, useHuddle } from "./use-huddle.ts";
+import HuddleRecap from "./HuddleRecap.vue";
+import {
+  type ActionNotice,
+  type HuddleFilter,
+  useHuddle,
+} from "./use-huddle.ts";
 
 defineProps<{ zone: string }>();
 
@@ -48,6 +56,21 @@ const GROUP_ICONS = {
   verification_due: ClipboardCheck,
   deleted: Trash2,
 } as const satisfies Record<HuddleGroup, LucideIcon>;
+
+const FILTERS = [
+  "all",
+  ...HUDDLE_GROUPS,
+] as const satisfies ReadonlyArray<HuddleFilter>;
+
+const FILTER_TITLES = {
+  all: "huddle.all",
+  ...GROUP_TITLES,
+} as const satisfies Record<HuddleFilter, string>;
+
+const FILTER_ICONS = {
+  all: LayoutList,
+  ...GROUP_ICONS,
+} as const satisfies Record<HuddleFilter, LucideIcon>;
 
 const GROUP_EMPTY = {
   new: "huddle.empty.new",
@@ -131,9 +154,16 @@ const NOTICES_SHOWN_AS = {
 } as const satisfies Record<ActionNotice["outcome"], NoticeShownAs>;
 
 const { t, d } = useI18n();
-const { reading, read, ending, end, ticketView, act } = useHuddle();
+const { phase, read, end, choose, ticketView, act } = useHuddle();
 
 const groupId = (group: HuddleGroup) => `huddle-${group}`;
+
+const filterBy = async (chosen: HuddleFilter) => {
+  choose(chosen);
+  if (chosen === "all") return;
+  await nextTick();
+  document.getElementById(groupId(chosen))?.focus();
+};
 const titleId = (ticketId: number) => `huddle-ticket-${ticketId}`;
 
 const describeNotice = (notice: ActionNotice | undefined) => {
@@ -166,7 +196,15 @@ const actAndTell = async (ticket: HuddleTicket, action: TicketAction) => {
   <section class="huddle" aria-labelledby="huddle-title">
     <h2 id="huddle-title" class="huddle__title">{{ t("huddle.title") }}</h2>
     <p class="huddle__zone">{{ t("huddle.zone", { zone }) }}</p>
-    <LoadingShape v-if="!reading" :sentence="t('huddle.reading')">
+    <HuddleRecap
+      v-if="phase.phase === 'ended'"
+      :recap="phase.recap"
+      @next="read"
+    />
+    <LoadingShape
+      v-else-if="phase.phase === 'reading'"
+      :sentence="t('huddle.reading')"
+    >
       <div class="huddle__skeleton">
         <div class="huddle__summary">
           <SkeletonBlock
@@ -187,41 +225,48 @@ const actAndTell = async (ticket: HuddleTicket, action: TicketAction) => {
         </div>
       </div>
     </LoadingShape>
-    <template v-else-if="reading.outcome === 'failed'">
+    <template v-else-if="phase.phase === 'failed'">
       <p class="huddle__failed">{{ t("huddle.readingFailed") }}</p>
       <AppButton @click="read">{{ t("huddle.retry") }}</AppButton>
     </template>
     <template v-else>
       <p class="huddle__last" aria-live="polite">
         {{
-          reading.huddle.last_huddle
+          phase.huddle.last_huddle
             ? t("huddle.lastHuddle", {
-                when: d(reading.huddle.last_huddle.ended_at, "moment"),
-                member: reading.huddle.last_huddle.ran_by.name,
+                when: d(phase.huddle.last_huddle.ended_at, "moment"),
+                member: phase.huddle.last_huddle.ran_by.name,
               })
             : t("huddle.firstHuddle")
         }}
       </p>
-      <nav :aria-label="t('huddle.toReview')">
-        <ul class="huddle__summary">
-          <li v-for="group in HUDDLE_GROUPS" :key="group">
-            <a class="huddle__jump" :href="`#${groupId(group)}`">
-              <component
-                :is="GROUP_ICONS[group]"
-                class="huddle__icon"
-                aria-hidden="true"
-              />
-              <span class="huddle__label">{{ t(GROUP_TITLES[group]) }}</span>
-              <span class="huddle__count">{{
-                reading.huddle[group].length
-              }}</span>
-            </a>
-          </li>
-        </ul>
-      </nav>
+      <div
+        class="huddle__summary huddle__summary--sticky"
+        role="group"
+        :aria-label="t('huddle.toReview')"
+      >
+        <button
+          v-for="tile in FILTERS"
+          :key="tile"
+          type="button"
+          class="huddle__tile"
+          :aria-pressed="phase.filter === tile"
+          @click="filterBy(tile)"
+        >
+          <component
+            :is="FILTER_ICONS[tile]"
+            class="huddle__icon"
+            aria-hidden="true"
+          />
+          <span class="huddle__label">{{ t(FILTER_TITLES[tile]) }}</span>
+          <span v-if="tile !== 'all'" class="huddle__count">{{
+            phase.huddle[tile].length
+          }}</span>
+        </button>
+      </div>
       <div class="huddle__groups">
         <section
-          v-for="group in HUDDLE_GROUPS"
+          v-for="group in phase.groupsShown"
           :id="groupId(group)"
           :key="group"
           class="huddle__group"
@@ -236,9 +281,9 @@ const actAndTell = async (ticket: HuddleTicket, action: TicketAction) => {
             />
             {{ t(GROUP_TITLES[group]) }}
           </h3>
-          <ul v-if="reading.huddle[group].length > 0" class="huddle__tickets">
+          <ul v-if="phase.huddle[group].length > 0" class="huddle__tickets">
             <li
-              v-for="ticket in reading.huddle[group]"
+              v-for="ticket in phase.huddle[group]"
               :key="ticket.id"
               class="huddle__ticket"
               :data-category="ticket.category"
@@ -257,6 +302,12 @@ const actAndTell = async (ticket: HuddleTicket, action: TicketAction) => {
                   :icon="STATE_ICONS[ticket.state]"
                   :label="t(STATE_NAMES[ticket.state])"
                   :tone="STATE_TONES[ticket.state]"
+                />
+                <StatusPill
+                  v-if="'state' in ticket && ticketView(ticket).treated"
+                  :icon="CircleCheck"
+                  :label="t('huddle.treated')"
+                  tone="success"
                 />
               </div>
               <template v-if="'state' in ticket">
@@ -300,21 +351,26 @@ const actAndTell = async (ticket: HuddleTicket, action: TicketAction) => {
         {{
           t(
             "huddle.others",
-            { count: reading.huddle.other_count },
-            reading.huddle.other_count,
+            { count: phase.huddle.other_count },
+            phase.huddle.other_count,
           )
         }}
       </p>
       <div class="huddle__end">
-        <AppButton
-          :busy="ending === 'ending'"
-          @click="end(reading.huddle.cursor)"
-          >{{ t("huddle.end") }}</AppButton
-        >
-        <p v-if="ending === 'ending'" aria-live="polite">
+        <output class="huddle__progress">
+          {{ t("huddle.progress", phase.progress) }}
+        </output>
+        <AppButton :busy="phase.ending === 'ending'" @click="end">{{
+          t("huddle.end")
+        }}</AppButton>
+        <p v-if="phase.ending === 'ending'" aria-live="polite">
           {{ t("huddle.ending") }}
         </p>
-        <p v-else-if="ending === 'failed'" class="huddle__failed" role="alert">
+        <p
+          v-else-if="phase.ending === 'failed'"
+          class="huddle__failed"
+          role="alert"
+        >
           {{ t("huddle.endingFailed") }}
         </p>
       </div>
@@ -324,6 +380,9 @@ const actAndTell = async (ticket: HuddleTicket, action: TicketAction) => {
 
 <style scoped>
 .huddle {
+  --huddle-summary-block-size: 8rem;
+  --huddle-end-block-size: calc(var(--touch-target) + var(--space-6));
+
   display: grid;
   gap: var(--space-4);
 }
@@ -350,10 +409,26 @@ const actAndTell = async (ticket: HuddleTicket, action: TicketAction) => {
 }
 
 .huddle__end {
+  position: sticky;
+  inset-block-end: var(--bottom-bar-block-size, 0px);
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  min-block-size: var(--huddle-end-block-size);
+  padding-block: var(--space-2);
+  background: var(--colour-paper);
+  box-shadow: 0 -1px 0 var(--colour-track);
+}
+
+.huddle__progress {
+  font-weight: var(--font-weight-strong);
+}
+
+.huddle__end [role="alert"] {
+  flex-basis: 100%;
 }
 
 .huddle__failed {
@@ -362,12 +437,20 @@ const actAndTell = async (ticket: HuddleTicket, action: TicketAction) => {
 
 .huddle__summary {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-  grid-auto-rows: 1fr;
+  grid-auto-columns: minmax(8.5rem, 1fr);
+  grid-auto-flow: column;
   gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: inline proximity;
+}
+
+.huddle__summary--sticky {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  padding-block: var(--space-2);
+  background: var(--colour-paper);
+  box-shadow: 0 1px 0 var(--colour-track);
 }
 
 .huddle__skeleton {
@@ -388,13 +471,8 @@ const actAndTell = async (ticket: HuddleTicket, action: TicketAction) => {
   block-size: 5.5rem;
 }
 
-.huddle__summary > li {
-  display: flex;
-}
-
-.huddle__jump {
+.huddle__tile {
   display: grid;
-  flex: 1;
   grid-template-areas:
     "icon count"
     "label label";
@@ -403,15 +481,26 @@ const actAndTell = async (ticket: HuddleTicket, action: TicketAction) => {
   align-content: start;
   gap: var(--space-1) var(--space-2);
   min-block-size: var(--touch-target);
-  padding: var(--space-3) var(--space-4);
-  color: var(--colour-ink);
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
   font-weight: var(--font-weight-strong);
-  text-decoration: none;
+  line-height: 1.25;
+  text-align: start;
+  color: var(--colour-ink);
   background: var(--colour-surface);
+  border: 2px solid transparent;
   border-radius: var(--radius);
+  cursor: pointer;
+  scroll-snap-align: start;
 }
 
-.huddle__jump:focus-visible,
+.huddle__tile[aria-pressed="true"] {
+  color: var(--colour-action);
+  background: var(--colour-paper);
+  border-color: var(--colour-action);
+}
+
+.huddle__tile:focus-visible,
 .huddle__group:focus-visible {
   outline: var(--focus-ring);
   outline-offset: 2px;
@@ -423,7 +512,7 @@ const actAndTell = async (ticket: HuddleTicket, action: TicketAction) => {
   block-size: 1.25rem;
 }
 
-.huddle__jump .huddle__icon {
+.huddle__tile .huddle__icon {
   grid-area: icon;
 }
 
@@ -449,6 +538,16 @@ const actAndTell = async (ticket: HuddleTicket, action: TicketAction) => {
   align-content: start;
   gap: var(--space-2);
   border-radius: var(--radius);
+}
+
+/* WCAG 2.4.11: what takes the focus is never hidden under the sticky tiles or the end bar. */
+.huddle__group,
+.huddle__group :deep(button) {
+  scroll-margin-block: calc(var(--huddle-summary-block-size) + var(--space-2))
+    calc(
+      var(--huddle-end-block-size) + var(--bottom-bar-block-size, 0px) +
+        var(--space-2)
+    );
 }
 
 .huddle__group-title {

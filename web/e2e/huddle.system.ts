@@ -40,6 +40,13 @@ export const createSystemUnderTest = ({ page, browser }: Fixtures) => {
   let pickedTeamLead = "";
   const huddle = page.getByRole("region", { name: en.huddle.title });
   const lastHuddle = huddle.getByText(LAST_HUDDLE_BEFORE ?? "");
+  const size = () => {
+    const viewport = page.viewportSize();
+    if (!viewport) throw new Error("The page has no viewport to scroll.");
+    return viewport;
+  };
+  const others = () => huddle.getByText(OTHERS_AFTER ?? "");
+  const tiles = () => huddle.getByRole("group", { name: en.huddle.toReview });
   const group = (name: HuddleGroup) =>
     huddle.getByRole("region", { name: GROUP_TITLES[name] });
 
@@ -92,7 +99,7 @@ export const createSystemUnderTest = ({ page, browser }: Fixtures) => {
       );
       return HUDDLE_GROUPS.filter((_, index) => counts[index] === 0);
     },
-    others: () => huddle.getByText(OTHERS_AFTER ?? ""),
+    others,
     lastHuddle: () => lastHuddle.textContent(),
     pickedTeamLead: () => pickedTeamLead,
     onAnotherTablet: async () => {
@@ -100,20 +107,35 @@ export const createSystemUnderTest = ({ page, browser }: Fixtures) => {
       return createSystemUnderTest({ page: await tablet.newPage(), browser });
     },
     endTheHuddle: async () => {
-      const before = (await lastHuddle.textContent()) ?? "";
       await huddle.getByRole("button", { name: en.huddle.end }).click();
-      await expect(lastHuddle).not.toHaveText(before);
+      await huddle
+        .getByRole("region", { name: en.huddle.recap.title })
+        .waitFor();
+    },
+    startTheNextHuddle: async (after: string) => {
+      await huddle.getByRole("button", { name: en.huddle.recap.next }).click();
+      await expect(lastHuddle).not.toHaveText(after);
     },
     goToGroupWithTheKeyboard: async (name: HuddleGroup) => {
-      const link = huddle.getByRole("link", {
+      const tile = tiles().getByRole("button", {
         name: new RegExp(`^${GROUP_TITLES[name]}`),
       });
       for (let tab = 0; tab < 40; tab++) {
         await page.keyboard.press("Tab");
-        if ((await link.and(page.locator(":focus")).count()) > 0) break;
+        if ((await tile.and(page.locator(":focus")).count()) > 0) break;
       }
       await page.keyboard.press("Enter");
     },
+    onAScreenOf: (size: Readonly<{ width: number; height: number }>) =>
+      page.setViewportSize(size),
+    scrollAScreenDown: async () => {
+      const { width, height } = size();
+      await page.mouse.move(width / 2, height / 2);
+      await page.mouse.wheel(0, height);
+      await page.waitForFunction(`window.scrollY >= ${height / 2}`);
+    },
+    tiles,
+    endButton: () => huddle.getByRole("button", { name: en.huddle.end }),
     focusedGroup: (name: HuddleGroup) =>
       group(name).and(page.locator(":focus")),
     acting: () => page.getByText(ACTING_BEFORE ?? ""),

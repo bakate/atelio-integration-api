@@ -37,6 +37,27 @@ test("Given the team lead's huddle, when they refute a due verification, then th
   await expect(system.resolveOfferedOn(title)).toBeVisible();
 });
 
+const SCREENS = [
+  { screen: "a phone", size: { width: 360, height: 780 } },
+  { screen: "a tablet", size: { width: 768, height: 1024 } },
+] as const;
+
+for (const { screen, size } of SCREENS) {
+  test(`Given the team lead's huddle on ${screen}, when they scroll a screen down, then the summary tiles and End the huddle stay on screen`, async ({
+    page,
+    browser,
+  }) => {
+    const system = createSystemUnderTest({ page, browser });
+    await system.onAScreenOf(size);
+    await system.openTheAppAsTheTeamLead();
+
+    await system.scrollAScreenDown();
+
+    await expect(system.tiles()).toBeInViewport();
+    await expect(system.endButton()).toBeInViewport();
+  });
+}
+
 test("Given the demonstration zone's last huddle yesterday, when its team lead opens it on a tablet and ends it, then the next huddle, on another tablet, starts where it stopped: only the stalled tickets and the verifications due, ended by that team lead, with no accessibility violation", async ({
   page,
   browser,
@@ -50,6 +71,8 @@ test("Given the demonstration zone's last huddle yesterday, when its team lead o
 
   await system.endTheHuddle();
 
+  expect(await system.findAccessibilityViolations()).toEqual([]);
+  await system.startTheNextHuddle(yesterday ?? "");
   const anotherTablet = await system.onAnotherTablet();
   await anotherTablet.openTheAppAsTheTeamLead();
   expect(await anotherTablet.groupsWithoutTickets()).toEqual([

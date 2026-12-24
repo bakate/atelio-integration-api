@@ -35,6 +35,8 @@ export const HUDDLE_GROUPS = [
 
 export type HuddleGroup = (typeof HUDDLE_GROUPS)[number];
 
+export type GroupWithStates = Exclude<HuddleGroup, "deleted">;
+
 const EndedHuddle = z.object({
   ended_at: z.string(),
   ran_by: z.object({ name: z.string() }),
@@ -53,6 +55,13 @@ const CurrentHuddle = z.object({
 });
 
 export type CurrentHuddle = Readonly<z.infer<typeof CurrentHuddle>>;
+
+export const ticketsWithAState = ({
+  new: added,
+  stalled,
+  verification_due,
+}: CurrentHuddle): number =>
+  added.length + stalled.length + verification_due.length;
 
 /** The huddle with this ticket in its new version, in the group it was shown in. */
 export const showNewVersion = (
