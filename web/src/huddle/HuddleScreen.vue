@@ -1,14 +1,26 @@
 <script setup lang="ts">
 import {
+  BadgeCheck,
+  CircleCheckBig,
+  CircleDot,
   CirclePlus,
   ClipboardCheck,
+  Hand,
   Hourglass,
   type LucideIcon,
+  RotateCcw,
+  SearchCheck,
+  ThumbsUp,
   Trash2,
+  UserCheck,
+  Wrench,
 } from "@lucide/vue";
 import { useI18n } from "vue-i18n";
 import AppButton from "../design/AppButton.vue";
-import { CATEGORY_NAMES } from "../shop-floor/categories.ts";
+import StatusPill from "../design/StatusPill.vue";
+import type { ButtonVariant, Tone } from "../design/tones.ts";
+import { categoryColour } from "../shop-floor/categories.ts";
+import CategoryMark from "../shop-floor/CategoryMark.vue";
 import {
   HUDDLE_GROUPS,
   type HuddleGroup,
@@ -40,12 +52,33 @@ const GROUP_EMPTY = {
   deleted: "huddle.empty.deleted",
 } as const satisfies Record<HuddleGroup, string>;
 
+const GROUP_EMPTY_ICONS = {
+  new: ThumbsUp,
+  stalled: ThumbsUp,
+  verification_due: BadgeCheck,
+  deleted: ThumbsUp,
+} as const satisfies Record<HuddleGroup, LucideIcon>;
+
 const STATE_NAMES = {
   reported: "huddle.states.reported",
   taken_on: "huddle.states.takenOn",
   resolved: "huddle.states.resolved",
   closed: "huddle.states.closed",
 } as const satisfies Record<TicketState, string>;
+
+const STATE_ICONS = {
+  reported: CircleDot,
+  taken_on: UserCheck,
+  resolved: SearchCheck,
+  closed: CircleCheckBig,
+} as const satisfies Record<TicketState, LucideIcon>;
+
+const STATE_TONES = {
+  reported: "neutral",
+  taken_on: "information",
+  resolved: "warning",
+  closed: "success",
+} as const satisfies Record<TicketState, Tone>;
 
 const STATES_IN_SENTENCE = {
   reported: "huddle.statesInSentence.reported",
@@ -60,6 +93,20 @@ const ACTION_NAMES = {
   verified: "huddle.actions.verified",
   refuted: "huddle.actions.refuted",
 } as const satisfies Record<TicketAction, string>;
+
+const ACTION_ICONS = {
+  "take on": Hand,
+  resolve: Wrench,
+  verified: BadgeCheck,
+  refuted: RotateCcw,
+} as const satisfies Record<TicketAction, LucideIcon>;
+
+const ACTION_VARIANTS = {
+  "take on": "primary",
+  resolve: "primary",
+  verified: "success",
+  refuted: "secondary",
+} as const satisfies Record<TicketAction, ButtonVariant>;
 
 const NOTICES = {
   applied: "huddle.notices.applied",
@@ -144,19 +191,23 @@ const describeNotice = (notice: ActionNotice | undefined) => {
               v-for="ticket in reading.huddle[group]"
               :key="ticket.id"
               class="huddle__ticket"
+              :data-category="ticket.category"
+              :style="categoryColour(ticket.category)"
             >
               <div class="huddle__ticket-summary">
-                <span
+                <CategoryMark
                   class="huddle__category"
-                  :data-category="ticket.category"
-                  >{{ t(CATEGORY_NAMES[ticket.category]) }}</span
-                >
+                  :category="ticket.category"
+                />
                 <span :id="titleId(ticket.id)" class="huddle__ticket-title">{{
                   ticket.title
                 }}</span>
-                <span v-if="'state' in ticket" class="huddle__state">{{
-                  t(STATE_NAMES[ticket.state])
-                }}</span>
+                <StatusPill
+                  v-if="'state' in ticket"
+                  :icon="STATE_ICONS[ticket.state]"
+                  :label="t(STATE_NAMES[ticket.state])"
+                  :tone="STATE_TONES[ticket.state]"
+                />
               </div>
               <template v-if="'state' in ticket">
                 <div
@@ -168,6 +219,8 @@ const describeNotice = (notice: ActionNotice | undefined) => {
                     :key="action"
                     :aria-disabled="ticketView(ticket).busy"
                     :aria-describedby="titleId(ticket.id)"
+                    :variant="ACTION_VARIANTS[action]"
+                    :icon="ACTION_ICONS[action]"
                     @click="act(ticket, action)"
                     >{{ t(ACTION_NAMES[action]) }}</AppButton
                   >
@@ -183,7 +236,14 @@ const describeNotice = (notice: ActionNotice | undefined) => {
               </template>
             </li>
           </ul>
-          <p v-else class="huddle__empty">{{ t(GROUP_EMPTY[group]) }}</p>
+          <p v-else class="huddle__empty">
+            <component
+              :is="GROUP_EMPTY_ICONS[group]"
+              class="huddle__icon"
+              aria-hidden="true"
+            />
+            <span>{{ t(GROUP_EMPTY[group]) }}</span>
+          </p>
         </section>
       </div>
       <p class="huddle__others">
@@ -345,6 +405,7 @@ const describeNotice = (notice: ActionNotice | undefined) => {
   min-block-size: var(--touch-target);
   padding: var(--space-2) var(--space-3);
   background: var(--colour-surface);
+  border-inline-start: 4px solid var(--category-colour);
   border-radius: var(--radius);
 }
 
@@ -356,12 +417,20 @@ const describeNotice = (notice: ActionNotice | undefined) => {
 }
 
 .huddle__ticket-title {
-  flex: 1;
+  flex: 1 1 12rem;
 }
 
-.huddle__state {
-  color: var(--colour-muted-ink);
-  font-size: 0.875rem;
+.huddle__empty {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px dashed var(--colour-muted-ink);
+  border-radius: var(--radius);
+}
+
+.huddle__empty .huddle__icon {
+  color: var(--colour-success);
 }
 
 .huddle__actions {
@@ -381,19 +450,12 @@ const describeNotice = (notice: ActionNotice | undefined) => {
   font-weight: var(--font-weight-strong);
 }
 
-.huddle__category {
-  flex: none;
-  min-inline-size: 5.5rem;
-  padding: var(--space-1) var(--space-2);
-  font-size: 0.875rem;
-  font-weight: var(--font-weight-strong);
-  text-align: center;
-  color: var(--colour-on-action);
-  background: var(--colour-muted-ink);
-  border-radius: var(--radius);
+.huddle__ticket[data-category="safety"] {
+  border-inline-start-width: 8px;
 }
 
-.huddle__category[data-category="safety"] {
-  background: var(--colour-failed);
+.huddle__category {
+  flex: none;
+  font-size: 0.875rem;
 }
 </style>

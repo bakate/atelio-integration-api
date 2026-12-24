@@ -50,10 +50,10 @@
       "deleted": "Deleted since the last huddle"
     },
     "empty": {
-      "new": "No ticket reported since the last huddle.",
-      "stalled": "No ticket stalled.",
-      "verificationDue": "No verification due.",
-      "deleted": "No ticket deleted since the last huddle."
+      "new": "Nothing new since the last huddle.",
+      "stalled": "Nothing stalled: every ticket is moving.",
+      "verificationDue": "All caught up: no verification due.",
+      "deleted": "Nothing deleted since the last huddle: every ticket is still there."
     },
     "others": "No other ticket of the zone. | {count} other ticket of the zone, unchanged. | {count} other tickets of the zone, unchanged.",
     "states": {
@@ -87,7 +87,14 @@
     "quality": "Quality",
     "cost": "Cost",
     "delivery": "Delivery",
-    "people": "People"
+    "people": "People",
+    "letters": {
+      "safety": "S",
+      "quality": "Q",
+      "cost": "C",
+      "delivery": "D",
+      "people": "P"
+    }
   },
   "report": {
     "heading": "Report a deviation",

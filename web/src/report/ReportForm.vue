@@ -1,7 +1,11 @@
 <script setup lang="ts">
+import { Check, CircleX, CloudOff, type LucideIcon, Send } from "@lucide/vue";
 import { useI18n } from "vue-i18n";
 import AppButton from "../design/AppButton.vue";
-import { CATEGORIES, CATEGORY_NAMES } from "../shop-floor/categories.ts";
+import StatusPill from "../design/StatusPill.vue";
+import type { Tone } from "../design/tones.ts";
+import { CATEGORIES, categoryColour } from "../shop-floor/categories.ts";
+import CategoryMark from "../shop-floor/CategoryMark.vue";
 import {
   DESCRIPTION_MAXIMUM_LENGTH,
   type DraftProblem,
@@ -38,6 +42,20 @@ const QUEUED_STATES = {
   recorded: "report.queue.recorded",
   refused: "report.queue.refused",
 } as const satisfies Record<QueuedReport["state"], string>;
+
+const QUEUED_ICONS = {
+  waiting: CloudOff,
+  sending: Send,
+  recorded: Check,
+  refused: CircleX,
+} as const satisfies Record<QueuedReport["state"], LucideIcon>;
+
+const QUEUED_TONES = {
+  waiting: "warning",
+  sending: "information",
+  recorded: "success",
+  refused: "danger",
+} as const satisfies Record<QueuedReport["state"], Tone>;
 
 const LIMITS = {
   titleMaximum: TITLE_MAXIMUM_LENGTH,
@@ -94,9 +112,10 @@ const describeNotice = (notice: DraftNotice) => {
           :key="option"
           class="report__category"
           :data-category="option"
+          :style="categoryColour(option)"
         >
           <input v-model="category" type="radio" :value="option" />
-          {{ t(CATEGORY_NAMES[option]) }}
+          <CategoryMark class="report__category-mark" :category="option" />
         </label>
       </fieldset>
       <div class="report__field">
@@ -147,7 +166,11 @@ const describeNotice = (notice: DraftNotice) => {
           :data-state="queued.state"
         >
           <span class="report__queued-title">{{ queued.report.title }}</span>
-          <span>{{ t(QUEUED_STATES[queued.state]) }}</span>
+          <StatusPill
+            :icon="QUEUED_ICONS[queued.state]"
+            :label="t(QUEUED_STATES[queued.state])"
+            :tone="QUEUED_TONES[queued.state]"
+          />
         </li>
       </ul>
     </section>
@@ -199,7 +222,7 @@ const describeNotice = (notice: DraftNotice) => {
 
 .report__categories {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
   gap: var(--space-2);
   margin: 0;
   padding: 0;
@@ -222,8 +245,13 @@ const describeNotice = (notice: DraftNotice) => {
   font-weight: var(--font-weight-strong);
   background: var(--colour-surface);
   border: 2px solid transparent;
+  border-inline-start: 6px solid var(--category-colour);
   border-radius: var(--radius);
   cursor: pointer;
+}
+
+.report__category[data-category="safety"] {
+  border-inline-start-width: 10px;
 }
 
 .report__category:has(input:checked) {
@@ -233,6 +261,11 @@ const describeNotice = (notice: DraftNotice) => {
 .report__category:has(input:focus-visible) {
   outline: var(--focus-ring);
   outline-offset: 2px;
+}
+
+.report__category-mark {
+  flex: 1;
+  min-inline-size: 0;
 }
 
 .report__category > input {
@@ -270,6 +303,7 @@ const describeNotice = (notice: DraftNotice) => {
 .report__queued > li {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);

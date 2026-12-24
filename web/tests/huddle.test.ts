@@ -79,3 +79,11 @@ test("Given a reported ticket deleted after the huddle showed it, when the team 
   expect(system.noticeOn(TITLE)).toBe(notices.deleted);
   expect(system.actionsOfferedOn(TITLE)).toEqual([]);
 });
+
+test("Given a huddle with no stalled ticket, when the team lead opens it, then the stalled group says, as good news, that nothing is stalled", async () => {
+  using system = createSystemUnderTest();
+
+  await system.givenTheHuddleOpened();
+
+  expect(system.emptyStateOf("stalled")).toBe(en.huddle.empty.stalled);
+});
