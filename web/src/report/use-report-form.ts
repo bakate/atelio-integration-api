@@ -4,6 +4,7 @@ import {
   onUnmounted,
   ref,
   shallowRef,
+  type ShallowRef,
   watch,
   type WritableComputedRef,
 } from "vue";
@@ -19,8 +20,10 @@ import {
   sendReport,
 } from "./reports.ts";
 import {
+  type Reporting,
   replayReport,
   reportsToReplay,
+  reportsWithoutAnswer,
   secondsBeforeReplay,
   sendDraft,
   settleReport,
@@ -28,6 +31,16 @@ import {
 } from "./send-queue.ts";
 
 type Field = Exclude<keyof Draft, "idempotencyKey">;
+
+type MountedReporting = Readonly<{ reporting: ShallowRef<Reporting> }>;
+
+const mountedReporting = shallowRef<MountedReporting>();
+
+export const reportsInTheSendQueue = computed(() =>
+  mountedReporting.value
+    ? reportsWithoutAnswer(mountedReporting.value.reporting.value)
+    : 0,
+);
 
 export type ReportFormMember = Readonly<{
   memberId: number;
@@ -117,6 +130,9 @@ export const useReportForm = ({ memberId, memberNodeId }: ReportFormMember) => {
 
   const nodeId = fieldOf("nodeId");
 
+  const mounted: MountedReporting = { reporting };
+  mountedReporting.value = mounted;
+
   watch(reporting, (current) => {
     if (restored) void keepReporting(memberId, current);
   });
@@ -132,6 +148,7 @@ export const useReportForm = ({ memberId, memberNodeId }: ReportFormMember) => {
 
   onUnmounted(() => {
     unmounted = true;
+    if (mountedReporting.value === mounted) mountedReporting.value = undefined;
     clearTimeout(nextReplay);
     window.removeEventListener("online", replayAtOnce);
   });

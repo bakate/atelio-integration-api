@@ -4,6 +4,7 @@ import { vi } from "vitest";
 import { LOCAL_ENTRY_POINT_URL } from "../src/local.ts";
 import en from "../src/locales/en.json" with { type: "json" };
 import type { QueuedReport } from "../src/report/send-queue.ts";
+import { FAKED_TIMERS, nextTurns } from "./indexed-db.ts";
 
 const OPERATOR = {
   id: 2,
@@ -20,18 +21,6 @@ const answerAfter = (seconds: number, answer: () => Response) =>
   new Promise<Response>((resolve) =>
     setTimeout(() => resolve(answer()), seconds * 1000),
   );
-
-// IndexedDB schedules its work outside the faked timers: the draft is kept in real turns of the loop.
-const FAKED_TIMERS = ["setTimeout", "clearTimeout", "performance"] as const;
-const TURNS_TO_KEEP_A_DRAFT = 20;
-const realSetTimeout = globalThis.setTimeout;
-
-const nextTurns = async () => {
-  for (let turn = 0; turn < TURNS_TO_KEEP_A_DRAFT; turn += 1) {
-    await new Promise((resolve) => realSetTimeout(resolve, 0));
-    await vi.advanceTimersByTimeAsync(0);
-  }
-};
 
 export const createSystemUnderTest = () => {
   vi.useFakeTimers({ toFake: [...FAKED_TIMERS] });

@@ -9,9 +9,12 @@
     "progressLabel": "Time spent waking the shop floor up",
     "waited": "{seconds} s waited, of about {usual} s",
     "longerThanUsual": "Waking up is taking longer than usual. Still waiting for the shop floor.",
-    "ready": "The shop floor is ready.",
     "failed": "The shop floor did not answer. Check your connection, then try again.",
     "retry": "Try again"
+  },
+  "network": {
+    "online": "Online",
+    "offline": "Offline: no report waiting. | Offline: {count} report waiting to be sent. | Offline: {count} reports waiting to be sent."
   },
   "members": {
     "title": "Act as a member of the shop floor",
@@ -25,6 +28,7 @@
       "teamLead": "team lead"
     },
     "acting": "You act as {member}.",
+    "change": "Change",
     "pickingFailed": "The member could not be picked. Try again."
   },
   "huddle": {

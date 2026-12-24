@@ -12,7 +12,7 @@ const { t } = i18n.global;
 const SLOW_WAKE_UP_SECONDS = USUAL_WAKE_UP_SECONDS - 20;
 const LONGER_THAN_USUAL_SECONDS = USUAL_WAKE_UP_SECONDS + 15;
 
-test("Given an entry point that is awake, when a visitor opens the app, then it says the shop floor is ready without ever saying it is waking up", async () => {
+test("Given an entry point that is awake, when a visitor opens the app, then the network indicator says online without the app ever saying it is waking up", async () => {
   using system = createSystemUnderTest();
   system.givenTheEntryPoint({
     answersAfterSeconds: WAKING_UP_AFTER_SECONDS - 1,
@@ -28,10 +28,10 @@ test("Given an entry point that is awake, when a visitor opens the app, then it 
   expect(moments.map(({ progress }) => progress)).toEqual(
     moments.map(() => undefined),
   );
-  expect(moments.at(-1)?.status).toBe(t("opening.ready"));
+  expect(moments.at(-1)?.status).toBe(t("network.online"));
 });
 
-test("Given an entry point that takes 40 seconds to wake up, when a visitor opens the app, then it says the shop floor is waking up after a few seconds, shows the time waited, then says it is ready", async () => {
+test("Given an entry point that takes 40 seconds to wake up, when a visitor opens the app, then it says the shop floor is waking up after a few seconds, shows the time waited, then the network indicator says online", async () => {
   using system = createSystemUnderTest();
   system.givenTheEntryPoint({ answersAfterSeconds: SLOW_WAKE_UP_SECONDS });
 
@@ -48,7 +48,7 @@ test("Given an entry point that takes 40 seconds to wake up, when a visitor open
       usual: USUAL_WAKE_UP_SECONDS,
     }),
   });
-  expect(moments.at(-1)?.status).toBe(t("opening.ready"));
+  expect(moments.at(-1)?.status).toBe(t("network.online"));
 });
 
 test("Given an entry point that takes longer than usual to wake up, when a visitor waits, then the app stops measuring progress and says it is taking longer than usual", async () => {
@@ -96,7 +96,7 @@ test("Given an entry point that answers with an error, when a visitor opens the 
   expect(system.canRetry()).toBe(true);
 });
 
-test("Given an app whose first call failed, when the visitor retries and the entry point answers, then it says the shop floor is ready", async () => {
+test("Given an app whose first call failed, when the visitor retries and the entry point answers, then the network indicator says online", async () => {
   using system = createSystemUnderTest();
   system.givenTheEntryPoint(
     { cannotBeReached: true },
@@ -106,6 +106,6 @@ test("Given an app whose first call failed, when the visitor retries and the ent
 
   await system.retryAndWait();
 
-  expect(system.readMoment().status).toBe(t("opening.ready"));
+  expect(system.readMoment().status).toBe(t("network.online"));
   expect(system.canRetry()).toBe(false);
 });
