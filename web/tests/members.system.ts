@@ -3,39 +3,25 @@ import { vi } from "vitest";
 import { z } from "zod";
 import { i18n } from "../src/i18n.ts";
 import en from "../src/locales/en.json" with { type: "json" };
+import type { Member } from "../src/entry-point/v2.ts";
 import { ROLE_NAMES } from "../src/members/member-description.ts";
+import { json, OPERATOR, TEAM_LEAD } from "./app-as-member.ts";
 
-const TEAM_LEAD = {
-  id: 1,
-  name: "Robin Martin",
-  role: "team_lead",
-  permissions: ["tickets:read", "huddles:run"],
-  branch: { node_id: 4, name: "Preparation" },
-} as const;
-const OPERATOR = {
-  id: 2,
-  name: "Lou Mercier",
-  role: "operator",
-  permissions: ["tickets:read"],
-  branch: { node_id: 5, name: "Line 1" },
-} as const;
-const MEMBERS = [TEAM_LEAD, OPERATOR] as const;
+const MEMBERS = [TEAM_LEAD, OPERATOR];
 
 export type Picked = "team lead" | "operator";
 
 const PICKED = {
   "team lead": TEAM_LEAD,
   operator: OPERATOR,
-} as const satisfies Record<Picked, (typeof MEMBERS)[number]>;
+} as const satisfies Record<Picked, Member>;
 
 const { t } = i18n.global;
 
-const describe = ({ name, role, branch }: (typeof MEMBERS)[number]) =>
+const describe = ({ name, role, branch }: Member) =>
   t("members.member", { name, role: t(ROLE_NAMES[role]), branch: branch.name });
 
 const DemoSessionRequest = z.object({ member_id: z.number() });
-
-const json = (body: unknown) => new Response(JSON.stringify(body));
 
 const answerAfter = (seconds: number, answer: () => Response) =>
   new Promise<Response>((resolve) =>

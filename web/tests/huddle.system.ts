@@ -1,20 +1,13 @@
-import { mount, type DOMWrapper, type VueWrapper } from "@vue/test-utils";
+import type { DOMWrapper, VueWrapper } from "@vue/test-utils";
 import { vi } from "vitest";
 import type { HuddleGroup, TicketState } from "../src/huddle/current-huddle.ts";
+import { json, stubV2As, TEAM_LEAD } from "./app-as-member.ts";
 
 type Shown = Readonly<{ title: string; state: TicketState }>;
 
 /** What v2 answers the next command, as a colleague's change since the huddle may make it. */
 export type V2Answer =
   "applied" | "changed by a colleague" | "not allowed" | "deleted";
-
-const TEAM_LEAD = {
-  id: 1,
-  name: "Robin Martin",
-  role: "team_lead",
-  permissions: ["tickets:read", "huddles:run"],
-  branch: { node_id: 58, name: "Packaging" },
-} as const;
 
 const SHOWN_AT = "2026-12-22T14:12:00Z";
 const CHANGED_AT = "2026-12-23T08:01:12.345678Z";
@@ -31,9 +24,6 @@ const huddleTicket = ({ title, state }: Shown, index: number) => ({
 });
 
 type HuddleTicket = ReturnType<typeof huddleTicket>;
-
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status });
 
 const ANSWERS = {
   applied: (ticket) =>
@@ -70,16 +60,10 @@ export const createSystemUnderTest = () => {
   let answer: V2Answer = "applied";
   const versionsSent: Array<string | null> = [];
 
-  const fakeEntryPoint = (input: URL, init?: RequestInit) => {
+  const v2 = stubV2As(TEAM_LEAD, (input, init) => {
     switch (input.pathname) {
       case "/v2/openapi.json":
         return Promise.resolve(json({}));
-      case "/v2/members":
-        return Promise.resolve(json({ data: [TEAM_LEAD] }));
-      case "/v2/demo-sessions":
-        return Promise.resolve(json({ token: "team lead" }));
-      case "/v2/me":
-        return Promise.resolve(json(TEAM_LEAD));
       case "/v2/huddles/current":
         return Promise.resolve(
           json({
@@ -98,8 +82,7 @@ export const createSystemUnderTest = () => {
     if (!ticket) return Promise.resolve(json({}, 404));
     versionsSent.push(new Headers(init?.headers).get("If-Match"));
     return Promise.resolve(ANSWERS[answer](ticket));
-  };
-  vi.stubGlobal("fetch", vi.fn(fakeEntryPoint));
+  });
   let app: VueWrapper | undefined;
 
   const settle = () => new Promise((resolve) => setTimeout(resolve));
@@ -126,19 +109,7 @@ export const createSystemUnderTest = () => {
       answer = next;
     },
     givenTheHuddleOpened: async () => {
-      vi.resetModules();
-      const [{ default: App }, { i18n }] = await Promise.all([
-        import("../src/App.vue"),
-        import("../src/i18n.ts"),
-      ]);
-      app = mount(App, { global: { plugins: [i18n] } });
-      await settle();
-      const teamLead = opened()
-        .findAll("li button")
-        .find((button) => button.text().startsWith(TEAM_LEAD.name));
-      if (!teamLead) throw new Error("The app offers no team lead to pick.");
-      await teamLead.trigger("click");
-      await settle();
+      app = await v2.openTheApp(settle);
     },
     act: async (title: string, action: string) => {
       const button = ticketTitled(title)

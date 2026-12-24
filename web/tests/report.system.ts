@@ -1,21 +1,11 @@
-import { mount, type VueWrapper } from "@vue/test-utils";
+import type { VueWrapper } from "@vue/test-utils";
 import { IDBFactory } from "fake-indexeddb";
 import { vi } from "vitest";
 import { LOCAL_ENTRY_POINT_URL } from "../src/local.ts";
 import en from "../src/locales/en.json" with { type: "json" };
 import type { QueuedReport } from "../src/report/send-queue.ts";
+import { json, OPERATOR, stubV2As } from "./app-as-member.ts";
 import { FAKED_TIMERS, nextTurns } from "./indexed-db.ts";
-
-const OPERATOR = {
-  id: 2,
-  name: "Lou Mercier",
-  role: "operator",
-  permissions: ["tickets:read", "tickets:report"],
-  branch: { node_id: 5, name: "Line 1" },
-} as const;
-
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status });
 
 const answerAfter = (seconds: number, answer: () => Response) =>
   new Promise<Response>((resolve) =>
@@ -29,19 +19,8 @@ export const createSystemUnderTest = () => {
   const secondsOfEachReportSent: Array<number> = [];
   let reportStatus = 201;
   let networkCut = false;
-  const calls: Array<Readonly<{ origin: string; traced: boolean }>> = [];
-  const fakeEntryPoint = (input: URL, init?: RequestInit) => {
-    calls.push({
-      origin: input.origin,
-      traced: new Headers(init?.headers).has("traceparent"),
-    });
+  const v2 = stubV2As(OPERATOR, (input) => {
     switch (input.pathname) {
-      case "/v2/members":
-        return Promise.resolve(json({ data: [OPERATOR] }));
-      case "/v2/demo-sessions":
-        return Promise.resolve(json({ token: "operator" }));
-      case "/v2/me":
-        return Promise.resolve(json(OPERATOR));
       case "/v2/lines":
         return Promise.resolve(
           json({ data: [{ node_id: 5, name: "Line 1" }] }),
@@ -55,8 +34,12 @@ export const createSystemUnderTest = () => {
       default:
         return Promise.resolve(json({}));
     }
-  };
-  vi.stubGlobal("fetch", vi.fn(fakeEntryPoint));
+  });
+  const calls = () =>
+    v2.calls().map(({ url, headers }) => ({
+      origin: url.origin,
+      traced: headers.has("traceparent"),
+    }));
   let app: VueWrapper | undefined;
 
   const opened = (): VueWrapper => {
@@ -73,18 +56,7 @@ export const createSystemUnderTest = () => {
   const send = () => opened().get("form").trigger("submit");
 
   const openTheApp = async () => {
-    vi.resetModules();
-    const [{ default: App }, { i18n }] = await Promise.all([
-      import("../src/App.vue"),
-      import("../src/i18n.ts"),
-    ]);
-    app = mount(App, { global: { plugins: [i18n] } });
-    await nextTurns();
-    await opened()
-      .findAll("li button")
-      .find((button) => button.text().startsWith(OPERATOR.name))
-      ?.trigger("click");
-    await nextTurns();
+    app = await v2.openTheApp(nextTurns);
   };
 
   return {
@@ -149,8 +121,8 @@ export const createSystemUnderTest = () => {
     recordedMessage: (title: string) =>
       en.report.recorded.replace("{title}", title),
     sessionEndedMessage: () => en.report.refusals.sessionEnded,
-    tracedCalls: () => calls.filter(({ traced }) => traced),
-    originsCalled: () => [...new Set(calls.map(({ origin }) => origin))],
+    tracedCalls: () => calls().filter(({ traced }) => traced),
+    originsCalled: () => [...new Set(calls().map(({ origin }) => origin))],
     entryPointOrigin: () => new URL(LOCAL_ENTRY_POINT_URL).origin,
     [Symbol.dispose]: () => {
       app?.unmount();
