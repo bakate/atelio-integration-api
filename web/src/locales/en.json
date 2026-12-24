@@ -43,11 +43,25 @@
     "readingFailed": "The huddle could not be read.",
     "retry": "Read it again",
     "toReview": "To review",
+    "all": "All",
     "lastHuddle": "The last huddle ended on {when}, run by {member}.",
     "firstHuddle": "The zone's first huddle: it covers the last 7 days.",
     "end": "End the huddle",
+    "progress": "{treated} of {shown} treated",
+    "treated": "Treated",
     "ending": "Ending the huddle…",
     "endingFailed": "The huddle could not be ended. Try again.",
+    "recap": {
+      "title": "The huddle has ended",
+      "lead": "What the team did:",
+      "actions": {
+        "takeOn": "Taken on",
+        "resolve": "Resolved",
+        "verified": "Verified",
+        "refuted": "Refuted"
+      },
+      "next": "Start the next huddle"
+    },
     "groups": {
       "new": "New since the last huddle",
       "stalled": "Stalled",

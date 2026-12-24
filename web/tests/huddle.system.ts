@@ -1,7 +1,12 @@
 import type { DOMWrapper, VueWrapper } from "@vue/test-utils";
 import { vi } from "vitest";
 import { z } from "zod";
-import type { HuddleGroup, TicketState } from "../src/huddle/current-huddle.ts";
+import {
+  HUDDLE_GROUPS,
+  type GroupWithStates,
+  type HuddleGroup,
+  type TicketState,
+} from "../src/huddle/current-huddle.ts";
 import en from "../src/locales/en.json" with { type: "json" };
 import type { Screen } from "../src/shop-floor/screens.ts";
 import {
@@ -24,8 +29,8 @@ export type V2Answer =
 const SHOWN_AT = "2026-12-22T14:12:00Z";
 const CHANGED_AT = "2026-12-23T08:01:12.345678Z";
 
-const huddleTicket = ({ title, state }: Shown, index: number) => ({
-  id: 1000 + index,
+const huddleTicket = ({ title, state }: Shown, id: number) => ({
+  id,
   node_id: TEAM_LEAD.branch.node_id,
   category: "safety",
   title,
@@ -36,6 +41,18 @@ const huddleTicket = ({ title, state }: Shown, index: number) => ({
 });
 
 type HuddleTicket = ReturnType<typeof huddleTicket>;
+
+const GROUP_NAMES = {
+  new: en.huddle.groups.new,
+  stalled: en.huddle.groups.stalled,
+  verification_due: en.huddle.groups.verificationDue,
+  deleted: en.huddle.groups.deleted,
+} as const satisfies Record<HuddleGroup, string>;
+
+const TILE_NAMES = [
+  en.huddle.all,
+  ...HUDDLE_GROUPS.map((group) => GROUP_NAMES[group]),
+];
 
 type Command = Readonly<{ ticket: HuddleTicket; stateAfter: TicketState }>;
 
@@ -81,19 +98,28 @@ const COMMAND_PATH = /^\/v2\/tickets\/(\d+)\/([a-z-]+)$/;
 
 const Posted = z.object({ outcome: z.string().optional() });
 
+const EndingPosted = z.object({ cursor: z.string() });
+
 const outcomePosted = (init?: RequestInit) =>
   typeof init?.body === "string"
     ? Posted.parse(JSON.parse(init.body)).outcome
     : undefined;
 
 export const createSystemUnderTest = () => {
-  let shown: ReadonlyArray<HuddleTicket> = [
-    huddleTicket({ title: "Guard rail missing", state: "reported" }, 0),
-  ];
+  let ticketsMade = 0;
+  const makeTickets = (tickets: ReadonlyArray<Shown>) =>
+    tickets.map((ticket) => huddleTicket(ticket, 1000 + ticketsMade++));
+  let shown: Readonly<Record<GroupWithStates, ReadonlyArray<HuddleTicket>>> = {
+    new: makeTickets([{ title: "Guard rail missing", state: "reported" }]),
+    stalled: [],
+    verification_due: [],
+  };
+  let deleted: ReadonlyArray<Readonly<{ id: number; title: string }>> = [];
+  let huddleReadings = 0;
   let answer: V2Answer = "applied";
   let huddleRead = true;
   let commandsAnswered = true;
-  let endingsSent = 0;
+  const cursorsSent: Array<string> = [];
   let endingStatus = 201;
   const versionsSent: Array<string | null> = [];
 
@@ -102,18 +128,28 @@ export const createSystemUnderTest = () => {
       case "/v2/openapi.json":
         return Promise.resolve(json({}));
       case "/v2/huddles/current/end":
-        endingsSent += 1;
+        cursorsSent.push(
+          EndingPosted.parse(JSON.parse(String(init?.body))).cursor,
+        );
         return commandsAnswered
-          ? Promise.resolve(json({}, endingStatus))
+          ? Promise.resolve(
+              json(
+                { ended_at: CHANGED_AT, ran_by: { name: TEAM_LEAD.name } },
+                endingStatus,
+              ),
+            )
           : notAnsweredYet();
       case "/v2/huddles/current":
+        huddleReadings += 1;
         if (!huddleRead) return notAnsweredYet();
         return Promise.resolve(
           json({
-            new: shown,
-            stalled: [],
-            verification_due: [],
-            deleted: [],
+            ...shown,
+            deleted: deleted.map(({ id, title }) => ({
+              id,
+              category: "safety",
+              title,
+            })),
             other_count: 0,
             last_huddle: null,
             cursor: "cursor",
@@ -121,7 +157,9 @@ export const createSystemUnderTest = () => {
         );
     }
     const [, id, command = ""] = input.pathname.match(COMMAND_PATH) ?? [];
-    const ticket = shown.find((each) => String(each.id) === id);
+    const ticket = Object.values(shown)
+      .flat()
+      .find((each) => String(each.id) === id);
     if (!ticket || !isCommand(command)) return Promise.resolve(json({}, 404));
     versionsSent.push(new Headers(init?.headers).get("If-Match"));
     if (!commandsAnswered) return notAnsweredYet();
@@ -169,13 +207,40 @@ export const createSystemUnderTest = () => {
     return button;
   };
 
+  const tiles = () =>
+    huddle()
+      .get(`[role="group"][aria-label="${en.huddle.toReview}"]`)
+      .findAll("button");
+
+  // A tile reads its name, then its count.
+  const nameOfTile = (tile: DOMWrapper<Element>) =>
+    TILE_NAMES.find((name) => tile.text().startsWith(name));
+
+  const tileNamed = (name: string) => {
+    const tile = tiles().find((each) => nameOfTile(each) === name);
+    if (!tile) throw new Error(`The huddle shows no tile named ${name}.`);
+    return tile;
+  };
+
+  const recapItems = () =>
+    huddle().findAll('[aria-labelledby="huddle-recap-title"] li');
+
   const shownBusy = (button: DOMWrapper<Element>) =>
     button.attributes("aria-disabled") === "true" &&
     button.find("[data-spinner]").exists();
 
   return {
     givenTheHuddleShows: (...tickets: ReadonlyArray<Shown>) => {
-      shown = tickets.map(huddleTicket);
+      shown = { ...shown, new: makeTickets(tickets) };
+    },
+    givenTheHuddleShowsDeleted: (...titles: ReadonlyArray<string>) => {
+      deleted = titles.map((title) => ({ id: 1000 + ticketsMade++, title }));
+    },
+    givenTheGroupShows: (
+      group: GroupWithStates,
+      ...tickets: ReadonlyArray<Shown>
+    ) => {
+      shown = { ...shown, [group]: makeTickets(tickets) };
     },
     givenV2Answers: (next: V2Answer) => {
       answer = next;
@@ -218,7 +283,17 @@ export const createSystemUnderTest = () => {
     actionShownBusy: (title: string, action: string) =>
       shownBusy(actionButton(title, action)),
     endShownBusy: () => shownBusy(endButton()),
-    endingsSent: () => endingsSent,
+    endingsSent: () => cursorsSent.length,
+    cursorsSent: (): ReadonlyArray<string> => cursorsSent,
+    recap: (): ReadonlyArray<string> => recapItems().map((item) => item.text()),
+    startTheNextHuddle: async () => {
+      const button = huddle()
+        .findAll("button")
+        .find((each) => each.text() === en.huddle.recap.next);
+      if (!button) throw new Error("The recap offers no next huddle.");
+      await button.trigger("click");
+      await settle();
+    },
     skeletonTiles: () => huddle().findAll('[data-shape="tile"]').length,
     skeletonTicketCards: () => huddle().findAll('[data-shape="ticket"]').length,
     loadingAnnounced: () => huddle().get("[data-loading-sentence]").text(),
@@ -230,6 +305,24 @@ export const createSystemUnderTest = () => {
       opened().get(`#huddle-${group} .huddle__empty`).text(),
     stateShownOn: (title: string) =>
       ticketTitled(title).get(".status-pill").text(),
+    pillsShownOn: (title: string): ReadonlyArray<string> =>
+      ticketTitled(title)
+        .findAll(".status-pill")
+        .map((pill) => pill.text()),
+    chooseTile: async (name: string) => {
+      await tileNamed(name).trigger("click");
+      await settle();
+    },
+    tileSelected: (): ReadonlyArray<string | undefined> =>
+      tiles()
+        .filter((tile) => tile.attributes("aria-pressed") === "true")
+        .map(nameOfTile),
+    groupsShown: (): ReadonlyArray<string> =>
+      huddle()
+        .findAll("section[id] > h3")
+        .map((title) => title.text()),
+    progress: () => huddle().get("output").text(),
+    huddleReadings: () => huddleReadings,
     noticeOn: (title: string): string | undefined => {
       const notice = ticketTitled(title).find('[role="status"]');
       return notice.exists() ? notice.text() : undefined;

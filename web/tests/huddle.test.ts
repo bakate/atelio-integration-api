@@ -213,4 +213,155 @@ test("Given v2 that fails to end the huddle, when the team lead ends it, then En
 
   expect(system.endShownBusy()).toBe(false);
   expect(system.endingNotice()).toBe(en.huddle.endingFailed);
+  expect(system.recap()).toEqual([]);
+  expect(system.stateShownOn(TITLE)).toBe(en.huddle.states.reported);
+});
+
+const progressOf = (treated: number, shown: number) =>
+  en.huddle.progress
+    .replace("{treated}", String(treated))
+    .replace("{shown}", String(shown));
+
+test("Given two reported tickets, when the team lead takes one on, then the progress counts it treated, and the ticket shows as treated and still offers to resolve it", async () => {
+  using system = createSystemUnderTest();
+  system.givenTheHuddleShows(
+    { title: "Seal not airtight", state: "reported" },
+    { title: "Compressed air leak", state: "reported" },
+  );
+  await system.givenTheHuddleOpened();
+
+  await system.act("Seal not airtight", actions.takeOn);
+
+  expect(system.progress()).toBe(progressOf(1, 2));
+  expect(system.pillsShownOn("Seal not airtight")).toEqual([
+    en.huddle.states.takenOn,
+    en.huddle.treated,
+  ]);
+  expect(system.pillsShownOn("Compressed air leak")).toEqual([
+    en.huddle.states.reported,
+  ]);
+  expect(system.actionsOfferedOn("Seal not airtight")).toEqual([
+    actions.resolve,
+  ]);
+});
+
+test.for([
+  "changed by a colleague",
+  "not allowed",
+  "deleted",
+  "failed",
+] as const)(
+  "Given v2 that answers '%s', when the team lead takes a ticket on, then it is not counted treated",
+  async (answer) => {
+    using system = createSystemUnderTest();
+    system.givenV2Answers(answer);
+    await system.givenTheHuddleOpened();
+
+    await system.act(TITLE, actions.takeOn);
+
+    expect(system.progress()).toBe(progressOf(0, 1));
+    expect(system.pillsShownOn(TITLE)).not.toContain(en.huddle.treated);
+  },
+);
+
+test("Given a huddle with a ticket deleted since the last huddle and two reported ones, when the team lead opens it, then the progress counts only the two it can act on", async () => {
+  using system = createSystemUnderTest();
+  system.givenTheHuddleShows(
+    { title: "Seal not airtight", state: "reported" },
+    { title: "Compressed air leak", state: "reported" },
+  );
+  system.givenTheHuddleShowsDeleted("Duplicate report");
+
+  await system.givenTheHuddleOpened();
+
+  expect(system.progress()).toBe(progressOf(0, 2));
+});
+
+const { groups } = en.huddle;
+
+test("Given a new ticket and a stalled one, when the team lead chooses the stalled tile, then only the stalled group shows, its tile says it is selected, and the huddle is not read again", async () => {
+  using system = createSystemUnderTest();
+  system.givenTheGroupShows("stalled", {
+    title: "Compressed air leak",
+    state: "taken_on",
+  });
+  await system.givenTheHuddleOpened();
+
+  await system.chooseTile(groups.stalled);
+
+  expect(system.groupsShown()).toEqual([groups.stalled]);
+  expect(system.tileSelected()).toEqual([groups.stalled]);
+  expect(system.huddleReadings()).toBe(1);
+});
+
+test("Given the huddle filtered on the stalled group, when the team lead chooses All, then every group shows again", async () => {
+  using system = createSystemUnderTest();
+  await system.givenTheHuddleOpened();
+  await system.chooseTile(groups.stalled);
+
+  await system.chooseTile(en.huddle.all);
+
+  expect(system.groupsShown()).toEqual([
+    groups.new,
+    groups.stalled,
+    groups.verificationDue,
+    groups.deleted,
+  ]);
+  expect(system.tileSelected()).toEqual([en.huddle.all]);
+  expect(system.huddleReadings()).toBe(1);
+});
+
+const { recap } = en.huddle;
+
+test("Given a huddle in which the team lead took two tickets on, resolved one and verified another, when they end it, then the recap shows two taken on, one resolved, one verified and none refuted, and the huddle is ended with the cursor it read up to", async () => {
+  using system = createSystemUnderTest();
+  system.givenTheHuddleShows(
+    { title: "Seal not airtight", state: "reported" },
+    { title: "Compressed air leak", state: "reported" },
+    { title: "Slippery floor", state: "resolved" },
+  );
+  await system.givenTheHuddleOpened();
+  await system.act("Seal not airtight", actions.takeOn);
+  await system.act("Seal not airtight", actions.resolve);
+  await system.act("Compressed air leak", actions.takeOn);
+  await system.act("Slippery floor", actions.verified);
+
+  await system.end();
+
+  expect(system.recap()).toEqual([
+    `2 ${recap.actions.takeOn}`,
+    `1 ${recap.actions.resolve}`,
+    `1 ${recap.actions.verified}`,
+    `0 ${recap.actions.refuted}`,
+  ]);
+  expect(system.cursorsSent()).toEqual(["cursor"]);
+});
+
+test("Given the recap of an ended huddle, when the team lead starts the next huddle, then it is read again and nothing is treated yet", async () => {
+  using system = createSystemUnderTest();
+  await system.givenTheHuddleOpened();
+  await system.act(TITLE, actions.takeOn);
+  await system.end();
+
+  await system.startTheNextHuddle();
+
+  expect(system.huddleReadings()).toBe(2);
+  expect(system.recap()).toEqual([]);
+  expect(system.progress()).toBe(progressOf(0, 1));
+});
+
+test("Given the huddle filtered on the stalled group, when the team lead resolves a stalled ticket, then only the stalled group still shows and the ticket is counted treated", async () => {
+  using system = createSystemUnderTest();
+  system.givenTheGroupShows("stalled", {
+    title: "Compressed air leak",
+    state: "taken_on",
+  });
+  await system.givenTheHuddleOpened();
+  await system.chooseTile(groups.stalled);
+
+  await system.act("Compressed air leak", actions.resolve);
+
+  expect(system.groupsShown()).toEqual([groups.stalled]);
+  expect(system.progress()).toBe(progressOf(1, 2));
+  expect(system.huddleReadings()).toBe(1);
 });

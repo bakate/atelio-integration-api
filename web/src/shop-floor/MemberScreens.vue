@@ -68,8 +68,12 @@ const tabs = computed(() => tabsOf(screens.value));
 
 <style scoped>
 .member-screens {
+  --bottom-bar-block-size: calc(
+    var(--touch-target-primary) + var(--space-4) + env(safe-area-inset-bottom)
+  );
+
   display: grid;
-  padding-block-end: calc(var(--touch-target-primary) + var(--space-4));
+  padding-block-end: var(--bottom-bar-block-size);
 }
 
 .member-screens__panel:focus-visible {

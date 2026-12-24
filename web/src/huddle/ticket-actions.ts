@@ -2,7 +2,15 @@ import { z } from "zod";
 import { callV2 } from "../entry-point/v2.ts";
 import { HuddleTicket, type TicketState } from "./current-huddle.ts";
 
-export type TicketAction = "take on" | "resolve" | "verified" | "refuted";
+/** The actions the huddle offers, in the order its recap counts them. */
+export const TICKET_ACTIONS = [
+  "take on",
+  "resolve",
+  "verified",
+  "refuted",
+] as const;
+
+export type TicketAction = (typeof TICKET_ACTIONS)[number];
 
 /** What each state allows, as v2's transition table does (ADR 0012). */
 const ACTIONS_ALLOWED = {
