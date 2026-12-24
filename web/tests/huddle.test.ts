@@ -87,3 +87,16 @@ test("Given a huddle with no stalled ticket, when the team lead opens it, then t
 
   expect(system.emptyStateOf("stalled")).toBe(en.huddle.empty.stalled);
 });
+
+test("Given a ticket the team lead took on, when they visit the report tab and come back, then the huddle still shows it taken on, as they left it", async () => {
+  using system = createSystemUnderTest();
+  await system.givenTheHuddleOpened();
+  await system.act(TITLE, actions.takeOn);
+
+  await system.visitTheReportTabAndComeBack();
+
+  expect(system.noticeOn(TITLE)).toBe(
+    sayingTheTicketIs(notices.applied, statesInSentence.takenOn),
+  );
+  expect(system.actionsOfferedOn(TITLE)).toEqual([actions.resolve]);
+});

@@ -18,15 +18,39 @@ export const ROLES = ["operator", "team_lead"] as const;
 
 export type Role = (typeof ROLES)[number];
 
+export const PERMISSIONS = [
+  "tickets:read",
+  "tickets:report",
+  "tickets:take-on",
+  "tickets:resolve",
+  "tickets:verify",
+  "huddles:run",
+] as const;
+
+export type Permission = (typeof PERMISSIONS)[number];
+
+const KnownPermission = z.enum(PERMISSIONS);
+
+const isKnownPermission = (permission: string): permission is Permission =>
+  KnownPermission.safeParse(permission).success;
+
 export const Member = z.object({
   id: z.number(),
   name: z.string(),
   role: z.enum(ROLES),
-  permissions: z.array(z.string()),
+  // v2 may grant a permission this app does not know yet: it is ignored, not a reason to refuse the member.
+  permissions: z
+    .array(z.string())
+    .readonly()
+    .transform((all): ReadonlyArray<Permission> =>
+      all.filter(isKnownPermission),
+    ),
   branch: z.object({ node_id: z.number(), name: z.string() }),
 });
 
 export type Member = Readonly<z.infer<typeof Member>>;
+
+export type MemberAsSent = Readonly<z.input<typeof Member>>;
 
 const OpenedDemoSession = z.object({ token: z.string() });
 

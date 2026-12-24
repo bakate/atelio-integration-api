@@ -31,6 +31,20 @@ test("Given the team lead, when they open the report form, then they can choose 
   expect(await system.findAccessibilityViolations()).toEqual([]);
 });
 
+test("Given the team lead on the huddle tab, when they reach the tab bar and move to the next tab with the keyboard, then the report form is shown instead of the huddle, with no accessibility violation", async ({
+  page,
+}) => {
+  const system = createSystemUnderTest(page);
+  await system.openTheAppAsTheTeamLeadOnTheHuddleTab();
+
+  await system.reachTheTabsAndMoveToTheNextWithTheKeyboard();
+
+  await expect(system.tabSelected()).toHaveText(en.app.tabs.report);
+  await expect(system.report()).toBeVisible();
+  await expect(system.huddle()).toBeHidden();
+  expect(await system.findAccessibilityViolations()).toEqual([]);
+});
+
 test("Given an operator, when they report a deviation with a double tap, then their team lead's next huddle shows one ticket, with no accessibility violation", async ({
   page,
 }) => {
