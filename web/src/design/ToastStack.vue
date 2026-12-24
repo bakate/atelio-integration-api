@@ -28,7 +28,7 @@ const { t } = useI18n();
 .toast-stack {
   position: fixed;
   inset-inline: 0;
-  inset-block-end: 0;
+  inset-block-end: var(--bottom-reserved);
   z-index: 2;
   display: flex;
   flex-direction: column;
@@ -39,13 +39,6 @@ const { t } = useI18n();
   list-style: none;
   outline: none;
   pointer-events: none;
-}
-
-/* Above the tab bar of a member who has one, which is fixed to the same edge. */
-body:has(.member-screens__bar) .toast-stack {
-  inset-block-end: calc(
-    var(--touch-target-primary) + var(--space-4) + env(safe-area-inset-bottom)
-  );
 }
 
 .toast-stack:empty {

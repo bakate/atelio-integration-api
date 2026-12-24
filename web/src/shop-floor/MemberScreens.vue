@@ -37,7 +37,11 @@ const tabs = computed(() => tabsOf(screens.value));
     :default-value="tabs[0]"
     :unmount-on-hide="false"
   >
-    <TabsList class="member-screens__bar" :aria-label="t('app.tabs.label')">
+    <TabsList
+      class="member-screens__bar"
+      data-pinned="tab-bar"
+      :aria-label="t('app.tabs.label')"
+    >
       <TabsTrigger
         v-for="screen in tabs"
         :key="screen"
@@ -68,10 +72,6 @@ const tabs = computed(() => tabsOf(screens.value));
 
 <style scoped>
 .member-screens {
-  --bottom-bar-block-size: calc(
-    var(--touch-target-primary) + var(--space-4) + env(safe-area-inset-bottom)
-  );
-
   display: grid;
   padding-block-end: var(--bottom-bar-block-size);
 }

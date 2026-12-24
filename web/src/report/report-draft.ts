@@ -3,6 +3,7 @@ import type { Category } from "../shop-floor/categories.ts";
 // As v2 bounds them: the app tells the member before v2 refuses.
 export const TITLE_MAXIMUM_LENGTH = 120;
 export const DESCRIPTION_MAXIMUM_LENGTH = 1000;
+export const TITLE_COUNT_SHOWN_FROM = TITLE_MAXIMUM_LENGTH - 20;
 
 export type Line = Readonly<{ node_id: number; name: string }>;
 
@@ -43,12 +44,23 @@ export const DRAFT_PROBLEMS = [
 
 export type DraftProblem = (typeof DRAFT_PROBLEMS)[number];
 
+export const PROBLEM_FIELDS = {
+  "no category": "category",
+  "no title": "title",
+  "title too long": "title",
+  "description too long": "description",
+} as const satisfies Record<DraftProblem, keyof Draft>;
+
+export type FieldWithProblem = (typeof PROBLEM_FIELDS)[DraftProblem];
+
+export const lengthSent = (text: string): number => text.trim().length;
+
 const HAS_PROBLEM = {
   "no category": ({ category }) => category === undefined,
-  "no title": ({ title }) => title.trim() === "",
-  "title too long": ({ title }) => title.trim().length > TITLE_MAXIMUM_LENGTH,
+  "no title": ({ title }) => lengthSent(title) === 0,
+  "title too long": ({ title }) => lengthSent(title) > TITLE_MAXIMUM_LENGTH,
   "description too long": ({ description }) =>
-    description.trim().length > DESCRIPTION_MAXIMUM_LENGTH,
+    lengthSent(description) > DESCRIPTION_MAXIMUM_LENGTH,
 } as const satisfies Record<DraftProblem, (draft: Draft) => boolean>;
 
 export type DraftCheck = Readonly<
@@ -56,10 +68,11 @@ export type DraftCheck = Readonly<
   | { outcome: "incomplete"; problems: ReadonlyArray<DraftProblem> }
 >;
 
+export const problemsOf = (draft: Draft): ReadonlyArray<DraftProblem> =>
+  DRAFT_PROBLEMS.filter((problem) => HAS_PROBLEM[problem](draft));
+
 export const checkDraft = (draft: Draft): DraftCheck => {
-  const problems = DRAFT_PROBLEMS.filter((problem) =>
-    HAS_PROBLEM[problem](draft),
-  );
+  const problems = problemsOf(draft);
   const { category } = draft;
   return problems.length > 0 || category === undefined
     ? { outcome: "incomplete", problems }
