@@ -17,6 +17,8 @@ import {
 } from "@lucide/vue";
 import { useI18n } from "vue-i18n";
 import AppButton from "../design/AppButton.vue";
+import LoadingShape from "../design/LoadingShape.vue";
+import SkeletonBlock from "../design/SkeletonBlock.vue";
 import StatusPill from "../design/StatusPill.vue";
 import type { ButtonVariant, Tone } from "../design/tones.ts";
 import { categoryColour } from "../shop-floor/categories.ts";
@@ -116,6 +118,8 @@ const NOTICES = {
   failed: "huddle.notices.failed",
 } as const satisfies Record<ActionNotice["outcome"], string>;
 
+const SKELETON_TICKETS = 3;
+
 const { t, d } = useI18n();
 const { reading, read, ending, end, ticketView, act } = useHuddle();
 
@@ -136,7 +140,27 @@ const describeNotice = (notice: ActionNotice | undefined) => {
   <section class="huddle" aria-labelledby="huddle-title">
     <h2 id="huddle-title" class="huddle__title">{{ t("huddle.title") }}</h2>
     <p class="huddle__zone">{{ t("huddle.zone", { zone }) }}</p>
-    <p v-if="!reading" aria-live="polite">{{ t("huddle.reading") }}</p>
+    <LoadingShape v-if="!reading" :sentence="t('huddle.reading')">
+      <div class="huddle__skeleton">
+        <div class="huddle__summary">
+          <SkeletonBlock
+            v-for="group in HUDDLE_GROUPS"
+            :key="group"
+            class="huddle__skeleton-tile"
+            data-shape="tile"
+          />
+        </div>
+        <div class="huddle__tickets">
+          <SkeletonBlock class="huddle__skeleton-group-title" />
+          <SkeletonBlock
+            v-for="skeleton in SKELETON_TICKETS"
+            :key="skeleton"
+            class="huddle__skeleton-ticket"
+            data-shape="ticket"
+          />
+        </div>
+      </div>
+    </LoadingShape>
     <template v-else-if="reading.outcome === 'failed'">
       <p class="huddle__failed">{{ t("huddle.readingFailed") }}</p>
       <AppButton @click="read">{{ t("huddle.retry") }}</AppButton>
@@ -217,7 +241,7 @@ const describeNotice = (notice: ActionNotice | undefined) => {
                   <AppButton
                     v-for="action in ticketView(ticket).actions"
                     :key="action"
-                    :aria-disabled="ticketView(ticket).busy"
+                    :busy="ticketView(ticket).busy"
                     :aria-describedby="titleId(ticket.id)"
                     :variant="ACTION_VARIANTS[action]"
                     :icon="ACTION_ICONS[action]"
@@ -257,7 +281,7 @@ const describeNotice = (notice: ActionNotice | undefined) => {
       </p>
       <div class="huddle__end">
         <AppButton
-          :aria-disabled="ending === 'ending'"
+          :busy="ending === 'ending'"
           @click="end(reading.huddle.cursor)"
           >{{ t("huddle.end") }}</AppButton
         >
@@ -318,6 +342,24 @@ const describeNotice = (notice: ActionNotice | undefined) => {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.huddle__skeleton {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.huddle__skeleton-tile {
+  block-size: 4.5rem;
+}
+
+.huddle__skeleton-group-title {
+  inline-size: 12rem;
+  block-size: 1.5rem;
+}
+
+.huddle__skeleton-ticket {
+  block-size: 5.5rem;
 }
 
 .huddle__summary > li {

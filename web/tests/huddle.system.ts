@@ -1,8 +1,15 @@
 import type { DOMWrapper, VueWrapper } from "@vue/test-utils";
 import { vi } from "vitest";
 import type { HuddleGroup, TicketState } from "../src/huddle/current-huddle.ts";
+import en from "../src/locales/en.json" with { type: "json" };
 import type { Screen } from "../src/shop-floor/screens.ts";
-import { chooseTab, json, stubV2As, TEAM_LEAD } from "./app-as-member.ts";
+import {
+  chooseTab,
+  json,
+  notAnsweredYet,
+  stubV2As,
+  TEAM_LEAD,
+} from "./app-as-member.ts";
 
 type Shown = Readonly<{ title: string; state: TicketState }>;
 
@@ -59,13 +66,23 @@ export const createSystemUnderTest = () => {
     huddleTicket({ title: "Guard rail missing", state: "reported" }, 0),
   ];
   let answer: V2Answer = "applied";
+  let huddleRead = true;
+  let commandsAnswered = true;
+  let endingsSent = 0;
+  let endingStatus = 201;
   const versionsSent: Array<string | null> = [];
 
   const v2 = stubV2As(TEAM_LEAD, (input, init) => {
     switch (input.pathname) {
       case "/v2/openapi.json":
         return Promise.resolve(json({}));
+      case "/v2/huddles/current/end":
+        endingsSent += 1;
+        return commandsAnswered
+          ? Promise.resolve(json({}, endingStatus))
+          : notAnsweredYet();
       case "/v2/huddles/current":
+        if (!huddleRead) return notAnsweredYet();
         return Promise.resolve(
           json({
             new: shown,
@@ -82,6 +99,7 @@ export const createSystemUnderTest = () => {
     const ticket = shown.find((each) => String(each.id) === id);
     if (!ticket) return Promise.resolve(json({}, 404));
     versionsSent.push(new Headers(init?.headers).get("If-Match"));
+    if (!commandsAnswered) return notAnsweredYet();
     return Promise.resolve(ANSWERS[answer](ticket));
   });
   let app: VueWrapper | undefined;
@@ -107,6 +125,28 @@ export const createSystemUnderTest = () => {
     await settle();
   };
 
+  const huddle = () => opened().get('[aria-labelledby="huddle-title"]');
+
+  const actionButton = (title: string, action: string) => {
+    const button = ticketTitled(title)
+      .findAll("button")
+      .find((each) => each.text() === action);
+    if (!button) throw new Error(`${title} offers no ${action}.`);
+    return button;
+  };
+
+  const endButton = () => {
+    const button = huddle()
+      .findAll("button")
+      .find((each) => each.text() === en.huddle.end);
+    if (!button) throw new Error("The huddle offers no way to end it.");
+    return button;
+  };
+
+  const shownBusy = (button: DOMWrapper<Element>) =>
+    button.attributes("aria-disabled") === "true" &&
+    button.find("[data-spinner]").exists();
+
   return {
     givenTheHuddleShows: (...tickets: ReadonlyArray<Shown>) => {
       shown = tickets.map(huddleTicket);
@@ -114,21 +154,48 @@ export const createSystemUnderTest = () => {
     givenV2Answers: (next: V2Answer) => {
       answer = next;
     },
+    givenV2HasNotReadTheHuddleYet: () => {
+      huddleRead = false;
+    },
+    givenV2FailsToEndTheHuddle: () => {
+      endingStatus = 500;
+    },
+    givenV2HasNotAnsweredYet: () => {
+      commandsAnswered = false;
+    },
     givenTheHuddleOpened: async () => {
       app = await v2.openTheApp(settle);
     },
     act: async (title: string, action: string) => {
-      const button = ticketTitled(title)
-        .findAll("button")
-        .find((each) => each.text() === action);
-      if (!button) throw new Error(`${title} offers no ${action}.`);
-      await button.trigger("click");
+      await actionButton(title, action).trigger("click");
       await settle();
     },
     visitTheReportTabAndComeBack: async () => {
       await visit("report");
       await visit("huddle");
     },
+    actWithADoubleTap: async (title: string, action: string) => {
+      await actionButton(title, action).trigger("click");
+      await actionButton(title, action).trigger("click");
+      await settle();
+    },
+    end: async () => {
+      await endButton().trigger("click");
+      await settle();
+    },
+    endingNotice: () => huddle().get('[role="alert"]').text(),
+    endWithADoubleTap: async () => {
+      await endButton().trigger("click");
+      await endButton().trigger("click");
+      await settle();
+    },
+    actionShownBusy: (title: string, action: string) =>
+      shownBusy(actionButton(title, action)),
+    endShownBusy: () => shownBusy(endButton()),
+    endingsSent: () => endingsSent,
+    skeletonTiles: () => huddle().findAll('[data-shape="tile"]').length,
+    skeletonTicketCards: () => huddle().findAll('[data-shape="ticket"]').length,
+    loadingAnnounced: () => huddle().get("[data-loading-sentence]").text(),
     actionsOfferedOn: (title: string) =>
       ticketTitled(title)
         .findAll("button")

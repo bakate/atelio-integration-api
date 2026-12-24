@@ -4,7 +4,7 @@ import { vi } from "vitest";
 import { LOCAL_ENTRY_POINT_URL } from "../src/local.ts";
 import en from "../src/locales/en.json" with { type: "json" };
 import type { QueuedReport } from "../src/report/send-queue.ts";
-import { json, OPERATOR, stubV2As } from "./app-as-member.ts";
+import { json, notAnsweredYet, OPERATOR, stubV2As } from "./app-as-member.ts";
 import { FAKED_TIMERS, nextTurns } from "./indexed-db.ts";
 
 const answerAfter = (seconds: number, answer: () => Response) =>
@@ -19,12 +19,13 @@ export const createSystemUnderTest = () => {
   const secondsOfEachReportSent: Array<number> = [];
   let reportStatus = 201;
   let networkCut = false;
+  let linesListed = true;
   const v2 = stubV2As(OPERATOR, (input) => {
     switch (input.pathname) {
       case "/v2/lines":
-        return Promise.resolve(
-          json({ data: [{ node_id: 5, name: "Line 1" }] }),
-        );
+        return linesListed
+          ? Promise.resolve(json({ data: [{ node_id: 5, name: "Line 1" }] }))
+          : notAnsweredYet();
       case "/v2/tickets":
         secondsOfEachReportSent.push(performance.now() / 1000);
         if (networkCut) return Promise.reject(new TypeError("Failed to fetch"));
@@ -75,6 +76,9 @@ export const createSystemUnderTest = () => {
     givenReportsRefusedAsInvalid: () => {
       reportStatus = 422;
     },
+    givenV2HasNotListedTheLinesYet: () => {
+      linesListed = false;
+    },
     givenTheOperatorActing: openTheApp,
     reopenTheApp: async () => {
       app?.unmount();
@@ -104,6 +108,12 @@ export const createSystemUnderTest = () => {
         .map((seconds, index) =>
           Math.round(seconds - (secondsOfEachReportSent[index] ?? 0)),
         ),
+    skeletonLineField: () => opened().findAll('[data-shape="line"]').length,
+    loadingAnnounced: () =>
+      opened()
+        .get('[aria-labelledby="report-heading"] [data-loading-sentence]')
+        .text(),
+    listingLines: () => en.report.listingLines,
     titleTyped: () => titleInput().element.value,
     notice: () => opened().get(".report__sending").text(),
     reportsSentFromTheDevice: () =>

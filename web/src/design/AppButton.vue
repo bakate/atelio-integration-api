@@ -1,11 +1,16 @@
 <script setup lang="ts">
-import type { LucideIcon } from "@lucide/vue";
+import { LoaderCircle, type LucideIcon } from "@lucide/vue";
 import { Primitive } from "reka-ui";
 import type { ButtonVariant, Tone } from "./tones.ts";
 
-const { variant = "primary", icon = undefined } = defineProps<{
+const {
+  variant = "primary",
+  icon = undefined,
+  busy = false,
+} = defineProps<{
   variant?: ButtonVariant;
   icon?: LucideIcon;
+  busy?: boolean;
 }>();
 
 const VARIANT_TONES = {
@@ -22,10 +27,17 @@ const VARIANT_TONES = {
     type="button"
     class="app-button"
     :data-tone="VARIANT_TONES[variant]"
+    :aria-disabled="busy || undefined"
   >
+    <LoaderCircle
+      v-if="busy"
+      class="app-button__icon app-button__spinner"
+      data-spinner
+      aria-hidden="true"
+    />
     <component
       :is="icon"
-      v-if="icon"
+      v-else-if="icon"
       class="app-button__icon"
       aria-hidden="true"
     />
@@ -55,6 +67,22 @@ const VARIANT_TONES = {
   flex: none;
   inline-size: 1.25rem;
   block-size: 1.25rem;
+}
+
+.app-button__spinner {
+  animation: app-button-spin 1s linear infinite;
+}
+
+@keyframes app-button-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-button__spinner {
+    animation-duration: 3s;
+  }
 }
 
 .app-button[aria-disabled="true"] {
