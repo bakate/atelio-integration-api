@@ -11,9 +11,11 @@ const runGeneratorTask = (...task: ReadonlyArray<string>) =>
     stdio: "inherit",
   });
 
+export const loadTheSeededHistory = () => runGeneratorTask("load", SEED);
+
 // Emptied afterwards: the API's suites refuse a test database they did not fill.
 export default () => {
-  runGeneratorTask("load", SEED);
+  loadTheSeededHistory();
   return () => {
     runGeneratorTask("empty");
   };

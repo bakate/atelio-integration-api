@@ -5,6 +5,7 @@ import { LOCAL_APP_PORT, LOCAL_ENTRY_POINT_URL } from "./src/local.ts";
 
 const APP_URL = `http://localhost:${LOCAL_APP_PORT}`;
 const reuseExistingServer = !process.env["CI"];
+const recordingTheDemonstration = process.env["RECORD_DEMONSTRATION"] === "1";
 
 const PHONE = {
   ...devices["Desktop Chrome"],
@@ -23,10 +24,17 @@ export default defineConfig({
   use: { baseURL: APP_URL, trace: "retain-on-failure" },
   // The huddle is run at the board, on a tablet; everything else on a phone. Reporting adds tickets
   // to the demonstration zone, whose huddle the tablet's scenarios read and end: it runs after them.
+  // The demonstration loads the seed again, so it runs last. scripts/record-demonstration.sh films it,
+  // slowed down for a person to follow.
   projects: [
     {
       name: "phone",
-      testIgnore: ["huddle.e2e.ts", "report.e2e.ts", "observability.e2e.ts"],
+      testIgnore: [
+        "huddle.e2e.ts",
+        "report.e2e.ts",
+        "observability.e2e.ts",
+        "demonstration.e2e.ts",
+      ],
       use: PHONE,
     },
     {
@@ -43,6 +51,19 @@ export default defineConfig({
       testMatch: ["report.e2e.ts", "observability.e2e.ts"],
       dependencies: ["tablet"],
       use: PHONE,
+    },
+    {
+      name: "demonstration",
+      testMatch: "demonstration.e2e.ts",
+      dependencies: ["reporting on a phone"],
+      outputDir: "test-results/demonstration",
+      use: recordingTheDemonstration
+        ? {
+            ...PHONE,
+            video: { mode: "on", size: PHONE.viewport },
+            launchOptions: { slowMo: 1_000 },
+          }
+        : PHONE,
     },
   ],
   webServer: [

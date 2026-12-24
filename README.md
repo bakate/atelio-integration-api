@@ -14,7 +14,29 @@
 | Time to a new integrator's first successful call | Down    | An interactive reference and a migration guide               |
 | p95 of an incremental sync                       | Tracked | 26.9 s for its v2 sync: 28 pages, a writer between them |
 
+**Then the shop floor.** Every morning, a team lead walks their zone's tickets at the board: hundreds of them, most unchanged since yesterday, so what matters that day is lost among the rest. An operator reports a deviation on their phone while walking the line, and a dead zone, a closed tab or a double tap loses the report or records it twice. Resolved tickets wait for an effectiveness verification nobody schedules.
+
+**The app.** Milestone 2 gives Atelio [a mobile-first app for the shop floor](https://atelio-web.bakateba.workers.dev), v2's first client that is not an integration client. The huddle screen shows a team lead only the tickets reported since the last huddle, the stalled ones, those whose verification is due and those deleted, and reduces the rest to a count; from it, they take a ticket on, resolve it and verify it. The report form saves what an operator types at every field, and sends it when the network returns, once, whatever the retries. v2 learns to write tickets for it, and v1's contract tests still replay its answers unchanged.
+
+| Metric                                                          | Target                     | Milestone 2 |
+| :-------------------------------------------------------------- | :------------------------- | :---------- |
+| Tickets to review at a huddle, out of the zone's (north star)   | Down                       | 14 of the demonstration zone's 314: 4 new, 5 stalled, 3 verifications due and 2 deleted, the other 300 a count. Every one of them before |
+| Reports lost or duplicated by a network cut                     | → 0                        | 0 and 0: the end-to-end scenarios send a report out of network and reload the page, lose the answer to one, and double-tap another, and each is one ticket at the next huddle |
+| Time from reported to taken on                                  | Down, followed in Honeycomb | 48.7 s for the take-on of a report made in production on 24 December 2026, a single measure: the demonstration has no real team to give a median. Every take-on records it, [in Honeycomb](#tracing) |
+| Tickets resolved for more than 7 days without verification      | Down                       | 3 in the demonstration zone, shown at every huddle until verified |
+| Share of traffic on v2                                          | Up                         | 99.6 % of the production calls of the day after `demo-sync`: 222 on v2, 1 on v1. The app calls v2 only |
+
 ## The demonstration, in 30 seconds
+
+### The shop floor
+
+![An operator reports a deviation in a dead zone, reloads, and the report is recorded when the network returns; their team lead finds it new in the huddle, takes it on, and refutes a due verification](docs/demonstration.gif)
+
+On a phone, an operator reports a deviation out of network: the report waits, survives a reload, and is recorded when the network returns. Their team lead finds it among the tickets new since the last huddle, takes it on, then refutes a verification due, which returns that ticket to taken on.
+
+The recording is the end-to-end scenario itself, [`web/e2e/demonstration.e2e.ts`](web/e2e/demonstration.e2e.ts), on the app and the entry point, from seed 42: `pnpm e2e` runs it with the others, at full speed. `scripts/record-demonstration.sh` plays it alone, slowed down to be followed, films it and draws [`docs/demonstration.gif`](docs/demonstration.gif): the same seed and the same report give the same demonstration. Try it yourself [in production](https://atelio-web.bakateba.workers.dev): pick a member, no sign-in.
+
+### The sync
 
 The same sync of the Dairy division through v1, then through v2. Between pages, a writer changes and deletes tickets: the same writes, from the same seed, both times. Each copy is then compared with the database.
 
@@ -45,17 +67,25 @@ The first call after a while takes about a minute: the free plan stops idle serv
 ## Architecture
 
 ```text
-integration client
-   │  /v2/...  Authorization: Bearer <API key>
-   │  /v1/...  Authorization: Token <organisation token>
-   ▼
+shop-floor app (Vue 3, on Cloudflare Workers)        integration client
+   │  /v2/...  Authorization: Member <demo session>     │  /v2/...  Authorization: Bearer <API key>
+   │  If-Match, Idempotency-Key, traceparent            │  /v1/...  Authorization: Token <organisation token>
+   └──────────────────────────┬─────────────────────────┘
+                              ▼
 atelio-entry-point (Deno, Hono) ── /v1/..., + Deprecation, Sunset, Link ──▶ atelio-v1 (Django, DRF)
    │  API keys, scope, cursor, tombstones                                      │  offset, latest first
    ▼                                                                           │
 PostgreSQL on Neon: one schema, owned by the legacy migrations ◀───────────────┘
+
+the app's errors ──▶ Sentry          the app's spans and the entry point's ──▶ Honeycomb
 ```
 
-Both services run on Render's free plan (ADR 0009).
+Both services run on Render's free plan (ADR 0009), the app on Cloudflare Workers' (ADR 0015).
+
+- **The app is a client of v2 over HTTP only** (ADR 0013): Cloudflare serves its files, and a preview for every branch; v2 answers its origin and its previews through CORS, and no other (ADR 0015).
+- **A member acts through a demo session**, a token the entry point signs, not a sign-in (ADR 0014): their role gives their permissions, and their branch is their scope, applied in the SQL query as an API key's is. Writes are limited, and the data reset every night (ADR 0021).
+- **v2 writes by commands** named in the glossary's words, decided by pure functions (ADR 0012): `If-Match` with the ticket's `ETag` keeps a team lead from overwriting a colleague's change (ADR 0018), and an `Idempotency-Key` makes a report sent twice one ticket (ADR 0019).
+- **A huddle keeps the cursor it read up to** (ADR 0017): the next one, on any device, starts from it.
 
 - **One entry point** (ADR 0006): v2 serves `/v2` and forwards `/v1` unchanged, so clients migrate call by call, never by host.
 - **One database** (ADR 0007): the legacy migrations own the schema; triggers move every update time and keep a tombstone for every deletion, for v1 and v2 alike.
@@ -65,6 +95,21 @@ Both services run on Render's free plan (ADR 0009).
 The repo holds five projects, each with its runtime's native tooling (ADR 0001, ADR 0013): `legacy/` (v1), `api/` (v2 and the entry point), `generator/` (the seeded synthetic history), `demo/` (`demo-sync`) and `web/` (the shop-floor app, on Node and pnpm).
 
 ## What I deliberately didn't build
+
+### Milestone 2
+
+| Left out | Why | What would trigger it |
+| :------- | :-- | :-------------------- |
+| **A native app (Capacitor)** | The browser gives the floor what it needs: a phone, a form, the network and IndexedDB for the draft. A store app adds two builds, their reviews and their updates | A need the browser cannot meet, such as a barcode scanner or push notifications, or a fleet of devices that installs store apps only |
+| **The service worker** | Once the app is open, a report already survives a dead zone and a reload: the draft and the send queue (ADR 0020). A service worker brings a cache to invalidate at every deploy, and old versions running on phones | Operators who must open the app in a dead zone, not just finish a report there |
+| **Photos in a report** | An upload brings storage and its cost to a free plan, and a public demonstration would have to moderate faces and badges in the frame | Team leads who cannot act on a report without seeing it |
+| **Sign-in** | A demo session makes the identity explicit and expiring, and keys the rate limits, on a demonstration where anyone may be anyone (ADR 0014) | A first real user: then OIDC, with the organisation's identity provider |
+| **Other languages** | Every text already comes from vue-i18n's catalogue: French would be one translated file, not a code change | A first site that works in another language |
+| **Routines and forms of checks** | The milestone fixes the huddle and the report. Routines, checklists and their scoring are another part of the domain, with rules of their own | A customer running its shift checks in Atelio, whose failed checks should become tickets |
+| **A catalogue of components outside the app** (Storybook, Histoire) | The design system is a few tokens, Reka UI's primitives and seven components of its own, shown in the app itself. A catalogue is a second app to build and deploy | A second app sharing the components, or a designer working on them apart from the screens |
+| **Keeping Render awake** | A ping every 14 minutes keeps both services up all month, 1,488 hours, about twice the 750 of Render's free plan. The app says instead that the shop floor is waking up, with honest progress | A paid plan, or visitors who leave during the wake-up |
+
+### Milestone 1
 
 | Left out | Why | What would trigger it |
 | :------- | :-- | :-------------------- |
@@ -79,7 +124,7 @@ The `ETag` of a single ticket, the other candidate for the cut, was built.
 
 ## Status
 
-Milestone 1 is done: v2 syncs tickets without losing, duplicating or keeping a deleted one, and v1 is unbroken. Milestone 2 has started: see the [milestone's issues](../../milestone/2).
+Milestone 1 is done: v2 syncs tickets without losing, duplicating or keeping a deleted one, and v1 is unbroken. Milestone 2 is done: [the app](https://atelio-web.bakateba.workers.dev) runs the huddle and never loses a report, through v2's writes, and v1 is still unbroken. See the [milestone's issues](../../milestone/2).
 
 ## Local development
 
@@ -152,6 +197,7 @@ pnpm dev                      # http://localhost:5173, which v2 allows by defaul
 pnpm verify                   # format, lint, types, component scenarios
 pnpm exec playwright install chromium   # once
 pnpm e2e                      # the app through a real entry point on app_test, checked with axe
+../scripts/record-demonstration.sh   # the demonstration scenario alone, drawn as docs/demonstration.gif by ffmpeg
 ```
 
 `pnpm e2e` starts its own entry point on `app_test` and the built app, unless one already listens on port 8000 or 5173. The app calls the entry point at `VITE_ENTRY_POINT_URL`, `http://localhost:8000` by default; v2 answers the origin in `APP_ORIGIN`, `http://localhost:5173` by default, and its previews, `<preview>-` before its host (ADR 0015).
@@ -288,10 +334,16 @@ The metrics, as Honeycomb queries:
 | p95 of an incremental sync | Visualize `P95(atelio.sync.duration_ms)`, where `http.route = /v2/tickets`. Only the last page of a sync records it, timed from the first page |
 | Time from reported to taken on | Visualize `P50(atelio.ticket.reported_to_taken_on_ms)` and `P95(atelio.ticket.reported_to_taken_on_ms)`, where `http.route = /v2/tickets/:id/take-on`. Only a take-on carried out records it, from the ticket's report to its take-on |
 
-The two figures of the metrics table, at the top, come from the production `demo-sync` of 23 December 2026. Those queries on that run, with the calls counted by API version:
+Milestone 1's two figures, at the top, come from the production `demo-sync` of 23 December 2026. Those queries on that run, with the calls counted by API version:
 
 ![Share of traffic on v2: 0.35](docs/honeycomb/share-of-traffic-on-v2.png)
 ![p95 of an incremental sync: 26,895 ms](docs/honeycomb/p95-of-an-incremental-sync.png)
 ![Calls by API version: 52 on v1, 28 on v2](docs/honeycomb/calls-by-api-version.png)
+
+Milestone 2's two figures come from production too. The time from reported to taken on is that of a report made in the app on 24 December 2026, then taken on in its zone's huddle. The share of traffic on v2 counts every call to the entry point from 23 December 15:07 to 24 December 15:07 UTC, the day after that `demo-sync`:
+
+![Time from reported to taken on: one take-on, 48,696 ms](docs/honeycomb/time-from-reported-to-taken-on.png)
+![Share of traffic on v2: 0.99552](docs/honeycomb/share-of-traffic-on-v2-milestone-2.png)
+![Calls by API version: 222 on v2, 1 on v1](docs/honeycomb/calls-by-api-version-milestone-2.png)
 
 To trace a local run, start the entry point with `HONEYCOMB_API_KEY=<key> api/serve.sh` instead of `deno task dev`, and the app with `VITE_HONEYCOMB_API_KEY=<key> pnpm dev`.

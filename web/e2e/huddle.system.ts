@@ -11,6 +11,9 @@ const GROUP_TITLES = {
 
 type HuddleGroup = keyof typeof GROUP_TITLES;
 
+export const noticeOf = (state: string) =>
+  en.huddle.notices.applied.replace("{state}", state);
+
 const HUDDLE_GROUPS = [
   "new",
   "stalled",
@@ -49,6 +52,8 @@ export const createSystemUnderTest = ({ page, browser }: Fixtures) => {
   const tiles = () => huddle.getByRole("group", { name: en.huddle.toReview });
   const group = (name: HuddleGroup) =>
     huddle.getByRole("region", { name: GROUP_TITLES[name] });
+  const ticketTitled = (title: string) =>
+    huddle.getByRole("listitem").filter({ hasText: title });
 
   // The first ticket of the group that offers the action; its title, to find it again.
   const act = async ({
@@ -84,15 +89,19 @@ export const createSystemUnderTest = ({ page, browser }: Fixtures) => {
     huddle: () => huddle,
     takeOnANewTicket: () =>
       act({ in: "new", action: en.huddle.actions.takeOn }),
+    takeOn: (title: string) =>
+      ticketTitled(title)
+        .getByRole("button", { name: en.huddle.actions.takeOn })
+        .click(),
     refuteAVerificationDue: () =>
       act({ in: "verification_due", action: en.huddle.actions.refuted }),
     toasts: () =>
       page.getByRole("region", { name: TOASTS_REGION, exact: true }),
+    ticketTitled,
     resolveOfferedOn: (title: string) =>
-      huddle
-        .getByRole("listitem")
-        .filter({ hasText: title })
-        .getByRole("button", { name: en.huddle.actions.resolve }),
+      ticketTitled(title).getByRole("button", {
+        name: en.huddle.actions.resolve,
+      }),
     groupsWithoutTickets: async (): Promise<ReadonlyArray<HuddleGroup>> => {
       const counts = await Promise.all(
         HUDDLE_GROUPS.map((name) => group(name).getByRole("listitem").count()),

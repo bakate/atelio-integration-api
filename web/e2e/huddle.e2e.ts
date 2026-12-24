@@ -1,9 +1,6 @@
 import { expect, test } from "@playwright/test";
 import en from "../src/locales/en.json" with { type: "json" };
-import { createSystemUnderTest } from "./huddle.system.ts";
-
-const noticeOf = (state: string) =>
-  en.huddle.notices.applied.replace("{state}", state);
+import { createSystemUnderTest, noticeOf } from "./huddle.system.ts";
 
 // First of the file: they act on the new tickets, which ending the huddle below leaves behind.
 test("Given the team lead's huddle, when they take a new ticket on, then it shows as taken on and offers to resolve it, with no accessibility violation", async ({
