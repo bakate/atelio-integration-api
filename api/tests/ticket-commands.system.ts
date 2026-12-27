@@ -17,6 +17,13 @@ const LINE = "Dairy > Site A > Packaging > Line 1";
 
 export type ReadTicket = Readonly<{ id: number; etag: string }>;
 
+/** A command as a caller sends it: in the version they read, unless `ifMatch` says otherwise. */
+type SentCommand = Readonly<{
+  command: TicketCommand;
+  ticket: ReadTicket;
+  ifMatch?: string | null;
+}>;
+
 const COMMAND_REQUESTS = {
   "take on": { action: "take-on" },
   "resolve": { action: "resolve" },
@@ -59,12 +66,9 @@ export const createSystemUnderTest = async () => {
 
   const carryOut = async (
     caller: Caller,
-    { command, ticket: { id, etag }, ifMatch = etag, body }: Readonly<{
-      command: TicketCommand;
-      ticket: ReadTicket;
-      ifMatch?: string | null;
-      body?: unknown;
-    }>,
+    { command, ticket: { id, etag }, ifMatch = etag, body }:
+      & SentCommand
+      & Readonly<{ body?: unknown }>,
   ) => {
     const request = COMMAND_REQUESTS[command];
     const headers = new Headers({ "Content-Type": "application/json" });
@@ -80,15 +84,7 @@ export const createSystemUnderTest = async () => {
 
   const actingAs = (caller: Caller) => ({
     read: (readTicket: ReadTicket) => read(caller, readTicket),
-    carryOut: (command: TicketCommand, readTicket: ReadTicket) =>
-      carryOut(caller, { command, ticket: readTicket }),
-    carryOutWithoutVersion: (command: TicketCommand, readTicket: ReadTicket) =>
-      carryOut(caller, { command, ticket: readTicket, ifMatch: null }),
-    carryOutWithVersion: (
-      command: TicketCommand,
-      readTicket: ReadTicket,
-      ifMatch: string,
-    ) => carryOut(caller, { command, ticket: readTicket, ifMatch }),
+    carryOut: (sent: SentCommand) => carryOut(caller, sent),
     verifyWithBody: (readTicket: ReadTicket, body: unknown) =>
       carryOut(caller, {
         command: "verify, verified",

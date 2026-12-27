@@ -5,11 +5,18 @@
     "verify": "deno fmt --check && deno lint && deno check && deno task test"
   },
   "fmt": {
-    "include": ["deno.json", "api/", "demo/", "generator/"]
+    "include": ["deno.json", "api/", "demo/", "generator/", "lint/"]
+  },
+  "imports": {
+    "@std/assert": "jsr:@std/assert@^1.0.19"
   },
   "lint": {
+    "plugins": ["./lint/coding-standards.ts"],
     // For packages published to JSR; these are not.
-    "rules": { "exclude": ["no-slow-types"] }
+    "rules": {
+      "exclude": ["no-slow-types"],
+      "include": ["no-non-null-assertion"]
+    }
   },
   "exclude": ["legacy/", "web/"]
 }

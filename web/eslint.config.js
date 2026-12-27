@@ -5,6 +5,7 @@ import {
 } from "@vue/eslint-config-typescript";
 import skipFormatting from "eslint-config-prettier/flat";
 import pluginVue from "eslint-plugin-vue";
+import codingStandards from "./lint/coding-standards.ts";
 
 export default defineConfigWithVueTs(
   { ignores: ["dist/**", "playwright-report/**", "test-results/**"] },
@@ -12,6 +13,7 @@ export default defineConfigWithVueTs(
   vueTsConfigs.strict,
   vueI18n.configs.recommended,
   {
+    plugins: { atelio: codingStandards },
     settings: {
       "vue-i18n": {
         localeDir: "./src/locales/*.json",
@@ -24,6 +26,21 @@ export default defineConfigWithVueTs(
       "@typescript-eslint/array-type": ["error", { default: "generic" }],
       "@typescript-eslint/consistent-type-definitions": ["error", "type"],
       "func-style": ["error", "expression"],
+      "atelio/named-arguments": "error",
+      "atelio/no-date": "error",
+      "atelio/no-type-assertion": "error",
+      "atelio/scenario-name": "error",
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "^(\\.\\./)+(api|demo|generator|legacy)/",
+              message: "The app calls v2 over HTTP only (ADR 0013).",
+            },
+          ],
+        },
+      ],
       "no-restricted-globals": [
         "error",
         {
@@ -32,6 +49,11 @@ export default defineConfigWithVueTs(
         },
       ],
     },
+  },
+  {
+    files: ["**/*.ts", "**/*.vue"],
+    languageOptions: { parserOptions: { projectService: true } },
+    rules: { "@typescript-eslint/no-floating-promises": "error" },
   },
   skipFormatting,
 );

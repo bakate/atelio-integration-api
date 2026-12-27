@@ -82,13 +82,12 @@ const createSystemOn = async (testDatabase: TestDatabase) => {
 
   const send = async (
     caller: Caller,
-    { key = crypto.randomUUID(), ...report }: Sent = {},
-    { idempotencyKey }: Readonly<{ idempotencyKey?: string }> = {
-      idempotencyKey: key,
-    },
+    { key = crypto.randomUUID(), idempotencyKey = key, ...report }:
+      & Sent
+      & Readonly<{ idempotencyKey?: string | null }> = {},
   ) => {
     const headers = new Headers({ "Content-Type": "application/json" });
-    if (idempotencyKey !== undefined) {
+    if (idempotencyKey !== null) {
       headers.set("Idempotency-Key", idempotencyKey);
     }
     const response = await caller.request("/v2/tickets", {
@@ -136,7 +135,9 @@ const createSystemOn = async (testDatabase: TestDatabase) => {
     reportAsTeamLead: async (sent?: Sent) =>
       send(await pickMember(teamLead), sent),
     reportWithIdempotencyKey: async (idempotencyKey?: string) =>
-      send(await pickMember(operator), {}, { idempotencyKey }),
+      send(await pickMember(operator), {
+        idempotencyKey: idempotencyKey ?? null,
+      }),
     reportWithApiKey: async () => send(await connectClient({ scope: ZONE })),
     reportWithoutCredential: () => send(anyone),
     givenReportSentAgo: async (

@@ -58,6 +58,17 @@ const SITE_HIERARCHY = [
 
 const UNKNOWN_NODE_ID = 999;
 
+const lookUp = <Key, Value>(
+  values: ReadonlyMap<Key, Value>,
+  key: Key,
+): Value => {
+  const value = values.get(key);
+  if (value === undefined) {
+    throw new Error(`The site hierarchy has no node ${key}`);
+  }
+  return value;
+};
+
 export type NodeName = (typeof SITE_HIERARCHY)[number]["name"];
 
 const nodeIds = new Map<NodeName | "Unknown", number>([
@@ -66,13 +77,13 @@ const nodeIds = new Map<NodeName | "Unknown", number>([
 ]);
 
 export const nodeIdOf = (name: NodeName | "Unknown"): number =>
-  nodeIds.get(name)!;
+  lookUp(nodeIds, name);
 
 const nodeNames = new Map<number, NodeName>(
   SITE_HIERARCHY.map(({ id, name }) => [id, name]),
 );
 
-export const nodeNameOf = (id: number): NodeName => nodeNames.get(id)!;
+export const nodeNameOf = (id: number): NodeName => lookUp(nodeNames, id);
 
 export const takeOnTicketOn = async (
   database: Database,

@@ -148,7 +148,7 @@ uv run python manage.py migrate   # the legacy migrations own the schema (ADR 00
 uv run ruff format --check && uv run ruff check && uv run pytest   # also migrates app_test
 cd ..
 
-deno task verify              # api/ and generator/: format, lint, types, tests
+deno task verify              # api/, demo/, generator/ and lint/: format, lint, types, tests
 ```
 
 Run `pytest` before `deno task verify` after pulling a new migration: the Deno tests need `app_test` migrated.

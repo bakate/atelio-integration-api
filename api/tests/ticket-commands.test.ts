@@ -39,10 +39,10 @@ Deno.test("Given a reported ticket the team lead has read, when they take it on,
   await using system = await createSystemUnderTest();
   const ticket = await system.givenTicketRead("reported");
 
-  const { status, etag, body } = await system.teamLead.carryOut(
-    "take on",
+  const { status, etag, body } = await system.teamLead.carryOut({
+    command: "take on",
     ticket,
-  );
+  });
 
   assertEquals(status, 200);
   assertEquals(body.state, "taken_on");
@@ -56,7 +56,10 @@ for (const [from, command, to] of TRANSITIONS) {
     await using system = await createSystemUnderTest();
     const ticket = await system.givenTicketRead(from);
 
-    const { status, body } = await system.teamLead.carryOut(command, ticket);
+    const { status, body } = await system.teamLead.carryOut({
+      command,
+      ticket,
+    });
 
     assertEquals(status, 200);
     assertEquals(body.state, to);
@@ -69,7 +72,10 @@ for (const [state, command] of NOT_ALLOWED) {
     await using system = await createSystemUnderTest();
     const ticket = await system.givenTicketRead(state);
 
-    const { status, body } = await system.teamLead.carryOut(command, ticket);
+    const { status, body } = await system.teamLead.carryOut({
+      command,
+      ticket,
+    });
 
     assertEquals(status, 409);
     assertEquals(body, v2Problems.commandNotAllowed(state, command));
@@ -81,12 +87,12 @@ for (const [from, command] of TRANSITIONS) {
   Deno.test(`Given a ticket ${STATE_WORDS[from]} that a colleague changed since the team lead read it, when the team lead asks to ${COMMAND_WORDS[command]}, then it answers 412 with its current version and keeps the colleague's change`, async () => {
     await using system = await createSystemUnderTest();
     const ticket = await system.givenTicketRead(from);
-    const changed = await system.colleague.carryOut(command, ticket);
+    const changed = await system.colleague.carryOut({ command, ticket });
 
-    const { status, etag, body } = await system.teamLead.carryOut(
+    const { status, etag, body } = await system.teamLead.carryOut({
       command,
       ticket,
-    );
+    });
 
     assertEquals(status, 412);
     assertEquals(etag, changed.etag);
@@ -98,10 +104,11 @@ for (const [from, command] of TRANSITIONS) {
     await using system = await createSystemUnderTest();
     const ticket = await system.givenTicketRead(from);
 
-    const { status, body } = await system.teamLead.carryOutWithoutVersion(
+    const { status, body } = await system.teamLead.carryOut({
       command,
       ticket,
-    );
+      ifMatch: null,
+    });
 
     assertEquals(status, 428);
     assertEquals(body, v2Problems.versionRequired);
@@ -113,7 +120,7 @@ for (const [from, command] of TRANSITIONS) {
     const ticket = await system.givenTicketRead(from);
     const operator = await system.operator();
 
-    const { status, body } = await operator.carryOut(command, ticket);
+    const { status, body } = await operator.carryOut({ command, ticket });
 
     assertEquals(status, 403);
     assertEquals(
@@ -129,7 +136,10 @@ for (const [from, command] of TRANSITIONS) {
     await using system = await createSystemUnderTest();
     const ticket = await system.givenTicketOutsideTheZone(from);
 
-    const { status, body } = await system.teamLead.carryOut(command, ticket);
+    const { status, body } = await system.teamLead.carryOut({
+      command,
+      ticket,
+    });
 
     assertEquals(status, 404);
     assertEquals(body, v2Problems.unknownTicket);
@@ -140,7 +150,10 @@ for (const [from, command] of TRANSITIONS) {
     const ticket = await system.givenTicketRead(from);
     await system.givenDeletedSinceRead(ticket);
 
-    const { status, body } = await system.teamLead.carryOut(command, ticket);
+    const { status, body } = await system.teamLead.carryOut({
+      command,
+      ticket,
+    });
 
     assertEquals(status, 410);
     assertEquals(body, (await system.teamLead.read(ticket)).body);
@@ -151,11 +164,11 @@ Deno.test("Given a reported ticket, when the team lead takes it on with a versio
   await using system = await createSystemUnderTest();
   const ticket = await system.givenTicketRead("reported");
 
-  const { status, etag } = await system.teamLead.carryOutWithVersion(
-    "take on",
+  const { status, etag } = await system.teamLead.carryOut({
+    command: "take on",
     ticket,
-    "*",
-  );
+    ifMatch: "*",
+  });
 
   assertEquals(status, 412);
   assertEquals(etag, ticket.etag);
@@ -178,7 +191,10 @@ Deno.test("Given a reported ticket, when an integration client asks to take it o
   const ticket = await system.givenTicketRead("reported");
   const client = await system.integrationClient();
 
-  const { status, body } = await client.carryOut("take on", ticket);
+  const { status, body } = await client.carryOut({
+    command: "take on",
+    ticket,
+  });
 
   assertEquals(status, 403);
   assertEquals(

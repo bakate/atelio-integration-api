@@ -29,5 +29,6 @@ export const authorize = (
   permission: Permission,
 ): Scope | undefined =>
   permissions.includes(permission)
+    // deno-lint-ignore atelio/no-type-assertion -- the one function that makes a Scope (ADR 0002).
     ? { nodeId: scopeNodeId } as Scope
     : undefined;
