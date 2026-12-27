@@ -24,3 +24,4 @@
 | [0020](0020-a-sent-report-waits-in-the-send-queue-unchanged.md) | A sent report waits in the send queue, unchanged, never in the form | Accepted |
 | [0021](0021-writes-limited-in-memory-and-reset-every-night.md) | Writes limited in the entry point's memory, and the demonstration reset every night | Accepted |
 | [0022](0022-the-app-reports-to-sentry-and-traces-into-honeycomb.md) | The app reports its errors to Sentry, and traces its calls into Honeycomb | Accepted |
+| [0023](0023-checkable-rules-live-in-tools.md) | A rule a tool can check lives in the tool, not in prose | Accepted |

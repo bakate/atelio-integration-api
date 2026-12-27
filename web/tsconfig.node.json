@@ -9,7 +9,8 @@
     "src/design/toasts.ts",
     "src/report/report-draft.ts",
     "src/entry-point/trace-context.ts",
-    "e2e/**/*"
+    "e2e/**/*",
+    "lint/**/*"
   ],
   "compilerOptions": {
     "composite": true,

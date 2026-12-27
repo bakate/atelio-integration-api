@@ -14,11 +14,15 @@ export type Moment = Readonly<{ status: string; progress: string | undefined }>;
 
 const NEVER = Number.POSITIVE_INFINITY;
 
-const answerAfter = (
-  seconds: number,
-  signal: AbortSignal | undefined,
-  answer: () => Response,
-) =>
+const answerAfter = ({
+  seconds,
+  signal,
+  answer,
+}: Readonly<{
+  seconds: number;
+  signal: AbortSignal | undefined;
+  answer: () => Response;
+}>) =>
   new Promise<Response>((resolve, reject) => {
     const answered = Number.isFinite(seconds)
       ? setTimeout(() => resolve(answer()), seconds * 1000)
@@ -36,19 +40,19 @@ const fakeEntryPoint =
     if ("cannotBeReached" in behaviour)
       return Promise.reject(new TypeError("Failed to fetch"));
     if ("failsWith" in behaviour) {
-      return answerAfter(
-        0,
+      return answerAfter({
+        seconds: 0,
         signal,
-        () => new Response(null, { status: behaviour.failsWith }),
-      );
+        answer: () => new Response(null, { status: behaviour.failsWith }),
+      });
     }
     const seconds =
       "neverAnswers" in behaviour ? NEVER : behaviour.answersAfterSeconds;
-    return answerAfter(
+    return answerAfter({
       seconds,
       signal,
-      () => new Response(JSON.stringify({ data: [] })),
-    );
+      answer: () => new Response(JSON.stringify({ data: [] })),
+    });
   };
 
 const readProgress = (app: VueWrapper): string | undefined => {
